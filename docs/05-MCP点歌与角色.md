@@ -154,10 +154,12 @@ ssh $DD 'chmod 600 /data/opt/role-config.json; kill $(pidof mcpgo); sleep 1; sh 
 |---|---|---|
 | 点餐（麦当劳/来客）元工具 | `food_search_tools`、`food_describe_tool`、`food_call_tool` | `/data/opt/mcd-token`、`/data/opt/lk-token`（或环境变量 `MCD_TOKEN`/`LK_TOKEN`），由对应 MCP 服务提供 |
 | LED 灯板元工具 | `led_nl`、`led_control` | 通过 HTTP 调「2812 灯板 MCP」网站（sharecode 换 cookie）。**源码里的 sharecode 是占位符**，请改成你自己的：环境变量 `LED_MCP_HOME=https://.../?sharecode=你的码`，或改 `src/mcpgo/ledmcp.go` 常量后重编 |
-| 公交（车来了） | `bus_list_cities`、`bus_get_city_config`、`bus_search`、`bus_get_line_route`、`bus_plan_transit` 等 15 个 | 无需配置（公开接口，只读查询） |
+| 公交（车来了） | `bus_list_cities`、`bus_get_city_config`、`bus_search`、`bus_get_line_route`、`bus_plan_transit` 等 15 个 | 无需配置（公开接口，只读查询）；未指定地点时回退到默认位置「东方明珠」（`121.499809, 31.239666`，高德 GCJ-02） |
 | 音乐 | `play_song`、`search_song`、`get_play_url`、`next_song`、`stop_music`、`list_sources`、`selftest_audio` | `/data/opt/mcp-token`（5.2） |
 
 > `selftest_audio` 可用于自检音频通道；`list_sources` 列出可用音源（当前酷我为主）。
+>
+> **默认位置**：公交（`bus_get_my_location` / `bus_get_nearby_stops` / `bus_plan_transit` 起点）和瑞幸点餐在用户没说地点时会回退到「东方明珠」（上海市浦东新区陆家嘴街道世纪大道 1 号，`longitude=121.499809, latitude=31.239666`）。想改成你所在城市的地标，改 `src/mcpgo/main.go` 的 `defPlace / defLat / defLng`（及 `bus_get_my_location` 里的 `district / town / formatted_address`）和 `src/mcpgo/foodmcp.go` 里瑞幸工具描述中的默认坐标，再按 [06 · 编译指南](06-编译指南.md) 重编 mcpgo 即可。
 
 ---
 

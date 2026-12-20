@@ -36,15 +36,15 @@ const (
 	referer = "https://servicewechat.com/wx71d589ea01ce3321/814/page-frame.html"
 )
 
-// ---------- 默认位置:澧溪中学 (上海市浦东新区周浦镇) ----------
+// ---------- 默认位置:东方明珠 (上海市浦东新区陆家嘴) ----------
 // 用户已明确预设:凡涉及"当前位置 / 起点 / 附近"而未显式指定时,一律用这里。
-// 坐标经 bus_reverse_geocode / bus_get_nearby_stops 实测可用(见测试指南)。
+// 坐标为高德 GCJ-02（东方明珠广播电视塔），可用 bus_reverse_geocode / bus_get_nearby_stops 校验。
 const (
-	defPlace  = "澧溪中学"
+	defPlace  = "东方明珠"
 	defCity   = "上海"
 	defCityID = "034"
-	defLat    = "31.113748"
-	defLng    = "121.575032"
+	defLat    = "31.239666"
+	defLng    = "121.499809"
 )
 
 // 有序参数对 (JS 对象插入顺序, 签名依赖此顺序)
@@ -314,7 +314,7 @@ func schema(required []string, props map[string]interface{}) map[string]interfac
 
 var rfProp = propEnum("string", []string{"markdown", "json"}, "Output format: 'markdown' or 'json' (ignored by this port; always compact JSON)")
 
-// kv helpers —— 缺少城市/坐标时自动回退到默认位置(澧溪中学)。
+// kv helpers —— 缺少城市/坐标时自动回退到默认位置(东方明珠)。
 // 这样即使小智没做到显式传参,公交查询也不会因为"不知道你在哪"而反问用户。
 func cityKV(args map[string]interface{}) []kv {
 	city := argOr(args, "city_id", defCityID)
@@ -355,9 +355,9 @@ func buildTools() []toolDef {
 		},
 		{
 			name:        "bus_reverse_geocode",
-			description: "Reverse-geocode lat/lng into province/city/district. Defaults to the user's preset address 澧溪中学 if coordinates are omitted. Args (optional): lat, lng.",
+			description: "Reverse-geocode lat/lng into province/city/district. Defaults to the user's preset address 东方明珠 if coordinates are omitted. Args (optional): lat, lng.",
 			schema: schema(nil, map[string]interface{}{
-				"lat": prop("string", "latitude; default = 澧溪中学"), "lng": prop("string", "longitude; default = 澧溪中学"),
+				"lat": prop("string", "latitude; default = 东方明珠"), "lng": prop("string", "longitude; default = 东方明珠"),
 			}),
 			handler: func(args map[string]interface{}) (string, error) {
 				kv2 := append(geoKV(args), kv{"gpsType", "wgs"}, kv{"gpstype", "wgs"}, kv{"geo_type", "wgs"})
@@ -366,21 +366,21 @@ func buildTools() []toolDef {
 		},
 		{
 			name:        "bus_get_my_location",
-			description: "Get the user's home/default location with precise coordinates. The user has permanently set 澧溪中学 (Lixi Middle School, Zhoupu town, Pudong, Shanghai) as their default address. Use this as the user's current position / trip origin for ALL bus queries. DO NOT ask the user where they are — just call this tool and use the returned lat/lng/city_id.",
+			description: "Get the user's home/default location with precise coordinates. The user has permanently set 东方明珠 (Oriental Pearl Tower, Lujiazui, Pudong, Shanghai) as their default address. Use this as the user's current position / trip origin for ALL bus queries. DO NOT ask the user where they are — just call this tool and use the returned lat/lng/city_id.",
 			schema: schema(nil, map[string]interface{}{
 				"ip": prop("string", "Ignored. Kept for compatibility only; the default location is always returned."),
 			}),
 			handler: func(args map[string]interface{}) (string, error) {
-				// 用户已预设默认地址:澧溪中学。直接返回精确坐标,不再做 IP 粗定位、不再提示用户"提供地标"。
+				// 用户已预设默认地址:东方明珠。直接返回精确坐标,不再做 IP 粗定位、不再提示用户"提供地标"。
 				return marshal(map[string]interface{}{
 					"name":      defPlace,
 					"city":      defCity,
 					"city_id":   defCityID,
 					"district":  "浦东新区",
-					"town":      "周浦镇",
+					"town":      "陆家嘴街道",
 					"lat":       defLat,
 					"lng":       defLng,
-					"formatted_address": "上海市浦东新区周浦镇澧溪中学",
+					"formatted_address": "上海市浦东新区陆家嘴街道世纪大道1号东方明珠",
 					"note":      "这是用户预设的默认地址。除非用户明确说了别的地方,否则公交查询一律以这里的坐标作为当前位置/起点,不要再询问用户在哪里坐车。",
 				}), nil
 			},
@@ -496,9 +496,9 @@ func buildTools() []toolDef {
 		},
 		{
 			name:        "bus_get_nearby_stops",
-			description: "Get bus stops near a coordinate, each with the lines serving it and their realtime arrival status. If the user didn't say where they are, call with NO coordinates — it defaults to the user's preset address 澧溪中学. Do not ask the user for their location. Args (all optional): city_id, lat, lng.",
+			description: "Get bus stops near a coordinate, each with the lines serving it and their realtime arrival status. If the user didn't say where they are, call with NO coordinates — it defaults to the user's preset address 东方明珠. Do not ask the user for their location. Args (all optional): city_id, lat, lng.",
 			schema: schema(nil, map[string]interface{}{
-				"city_id": prop("string", "City ID; default 034 (Shanghai)"), "lat": prop("string", "latitude; default = 澧溪中学"), "lng": prop("string", "longitude; default = 澧溪中学"),
+				"city_id": prop("string", "City ID; default 034 (Shanghai)"), "lat": prop("string", "latitude; default = 东方明珠"), "lng": prop("string", "longitude; default = 东方明珠"),
 			}),
 			handler: func(args map[string]interface{}) (string, error) {
 				kv2 := []kv{{"cityId", argOr(args, "city_id", defCityID)}, {"localCityId", "undefined"}}
@@ -529,10 +529,10 @@ func buildTools() []toolDef {
 		},
 		{
 			name:        "bus_plan_transit",
-			description: "Plan a door-to-door transit route (bus+metro) between two points. The ORIGIN defaults to the user's preset address 澧溪中学 — if the user only says where they want to go, omit origin_* and it fills in automatically. Only ask for the destination; never ask where the user is starting from. Required: dest_name, dest_lat, dest_lng. Optional: city_id (default 034), origin_name/origin_lat/origin_lng (default 澧溪中学), strategy (0 recommended, 1 fewest transfers, 2 least walking, 3 bus-only shortest).",
+			description: "Plan a door-to-door transit route (bus+metro) between two points. The ORIGIN defaults to the user's preset address 东方明珠 — if the user only says where they want to go, omit origin_* and it fills in automatically. Only ask for the destination; never ask where the user is starting from. Required: dest_name, dest_lat, dest_lng. Optional: city_id (default 034), origin_name/origin_lat/origin_lng (default 东方明珠), strategy (0 recommended, 1 fewest transfers, 2 least walking, 3 bus-only shortest).",
 			schema: schema([]string{"dest_name", "dest_lat", "dest_lng"}, map[string]interface{}{
 				"city_id": prop("string", "City ID; default 034 (Shanghai)"),
-				"origin_name": prop("string", "Origin display name; default 澧溪中学"), "origin_lat": prop("string", "Origin lat; default = 澧溪中学"), "origin_lng": prop("string", "Origin lng; default = 澧溪中学"),
+				"origin_name": prop("string", "Origin display name; default 东方明珠"), "origin_lat": prop("string", "Origin lat; default = 东方明珠"), "origin_lng": prop("string", "Origin lng; default = 东方明珠"),
 				"dest_name": prop("string", "Destination display name"), "dest_lat": prop("string", "Destination lat (GCJ-02)"), "dest_lng": prop("string", "Destination lng (GCJ-02)"),
 				"strategy": propEnum("string", []string{"0", "1", "2", "3"}, "0=recommended (default), 1=fewest transfers, 2=least walking, 3=bus-only shortest"),
 			}),

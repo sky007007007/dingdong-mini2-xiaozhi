@@ -4,7 +4,7 @@ a0237b9d9343d0eeadce2b85fc02b865  bin/audiod
 81933121e5dc53298a42da3b94ffb27d  bin/keyd
 8289d7d9fcb46754a32fca4428cc4dd8  bin/ledd
 0ce208f8473bec66a178ee3a94971454  bin/logfilter
-46f4029470f1e316fa2642949fe7bee8  bin/mcpgo
+d775b21c7a29d0b6a0f2288db2878691  bin/mcpgo
 34d715474fca9d7535b913c82031f948  bin/waked
 bd2c5e8f8846fe61d43efdaa267a9f7c  deploy/asound.conf
 754288bc1500256ce0d009a87602d07c  deploy/deploy_mcp.sh.tmpl

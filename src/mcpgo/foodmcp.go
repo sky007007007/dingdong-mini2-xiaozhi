@@ -326,7 +326,7 @@ func foodCatalog() []toolDef {
 		},
 		{
 			name:        "mcd_delivery-create-address",
-			description: "[麦当劳] Description: 创建用户配送地址 When： - 用户想添加新的配送地址 Input: - city: 城市名称，必填，必须从用户输入中获取实际城市名称，如\"南京市\" - contactName: 联系人姓名，必填，必须从用户输入中获取实际联系人姓名，如\"李明\" - gender: 性别，必须从用户输入中获取实际联系人性别，如\"先生\"、\"女士\" - phone: 联系人手机号码，必填，格式为11位纯数字（以1开头），如\"18616646686\"。 - address: 配送地址，必填，必须从用户输入中获取实际地址，如\"清竹园9号楼\" - addressDetail: 配送地址门牌号，必填，必须从用户输入中获取实际门牌号，如\"2单元508\" Next： - 当用户选择团餐时，需要引导用户提供预算金额和人数，以便于计算人均预算 用户未说地点时默认 city=上海市、keyword=周浦（澧溪中学附近）。",
+			description: "[麦当劳] Description: 创建用户配送地址 When： - 用户想添加新的配送地址 Input: - city: 城市名称，必填，必须从用户输入中获取实际城市名称，如\"南京市\" - contactName: 联系人姓名，必填，必须从用户输入中获取实际联系人姓名，如\"李明\" - gender: 性别，必须从用户输入中获取实际联系人性别，如\"先生\"、\"女士\" - phone: 联系人手机号码，必填，格式为11位纯数字（以1开头），如\"18616646686\"。 - address: 配送地址，必填，必须从用户输入中获取实际地址，如\"清竹园9号楼\" - addressDetail: 配送地址门牌号，必填，必须从用户输入中获取实际门牌号，如\"2单元508\" Next： - 当用户选择团餐时，需要引导用户提供预算金额和人数，以便于计算人均预算 用户未说地点时默认 city=上海市、keyword=陆家嘴（东方明珠附近）。",
 			schema:      foodSchema("mcd_delivery-create-address"),
 			handler: func(args map[string]interface{}) (string, error) {
 				return foodCall(mcdMCPURL, mcdToken(), "delivery-create-address", args)
@@ -494,7 +494,7 @@ func foodCatalog() []toolDef {
 		},
 		{
 			name:        "mcd_query-nearby-stores",
-			description: "[麦当劳] Description: 到店场景下，查询用户可点餐门店，需要用户明确是到店自取还是车道取餐 - beType=1(到店自提): 返回的门店无 beCode，后续工具调用不传 beCode - beType=5(得来速): 返回的门店有 beCode，后续工具调用必须传 beCode When： - 用户询问\"我想到店\", \"我想驾车去麦当劳\" - 看看我附近有哪些麦当劳的门店 Input: - searchType: 必传，searchType=3 按经纬度进行搜索，searchType=2 按位置进行搜索， searchType=1 搜索收藏餐厅，默认searchType=1 - city: 城市，searchType=2 时必填 - keyword: 位置关键词，searchType=2 时必填 - beType: 必填，1-到店自取, 5-得来速车道取餐(Drive Through) On Error： - 用户没有收藏记录，可使用搜索功能进行搜索 Next： - 展示门店的 storeCode 和 beCode（beType=5 时） - reservation=true 时完整展示 reservationTimeOptions，today=true 标记\"(今天)\" - 引导用户选择门店 用户未说地点时默认用澧溪中学（周浦镇）坐标：longitude=121.575032, latitude=31.113748。 用户未说地点时默认 city=上海市、keyword=周浦（澧溪中学附近）。",
+			description: "[麦当劳] Description: 到店场景下，查询用户可点餐门店，需要用户明确是到店自取还是车道取餐 - beType=1(到店自提): 返回的门店无 beCode，后续工具调用不传 beCode - beType=5(得来速): 返回的门店有 beCode，后续工具调用必须传 beCode When： - 用户询问\"我想到店\", \"我想驾车去麦当劳\" - 看看我附近有哪些麦当劳的门店 Input: - searchType: 必传，searchType=3 按经纬度进行搜索，searchType=2 按位置进行搜索， searchType=1 搜索收藏餐厅，默认searchType=1 - city: 城市，searchType=2 时必填 - keyword: 位置关键词，searchType=2 时必填 - beType: 必填，1-到店自取, 5-得来速车道取餐(Drive Through) On Error： - 用户没有收藏记录，可使用搜索功能进行搜索 Next： - 展示门店的 storeCode 和 beCode（beType=5 时） - reservation=true 时完整展示 reservationTimeOptions，today=true 标记\"(今天)\" - 引导用户选择门店 用户未说地点时默认用东方明珠（陆家嘴）坐标：longitude=121.499809, latitude=31.239666。 用户未说地点时默认 city=上海市、keyword=陆家嘴（东方明珠附近）。",
 			schema:      foodSchema("mcd_query-nearby-stores"),
 			handler: func(args map[string]interface{}) (string, error) {
 				return foodCall(mcdMCPURL, mcdToken(), "query-nearby-stores", args)
@@ -518,7 +518,7 @@ func foodCatalog() []toolDef {
 		},
 		{
 			name:        "mcd_query-party-store",
-			description: "[麦当劳] Description: 查询指定城市下支持主题派对的门店列表。当用户选择了城市后，需要查看该城市有哪些门店可举办生日类派对/主题类派对/麦麦体验营/品鉴会/读书会/积分兑换活动时使用 Preconditions： - 必须先通过 query-party-city 获取城市code和经纬度 - 必须先确定spuId（从 query-mall-products 获取或从 mall-product-detail获取） Input: - code: 城市code, 城市下的门店列表获取(query-party-city) - latitude: 纬度, 城市下的门店列表获取(query-party-city) - longitude: 经度, 城市下的门店列表获取(query-party-city) - spuId: spuId, 从 query-mall-products 或 mall-product-detail 获取 用户未说地点时默认用澧溪中学（周浦镇）坐标：longitude=121.575032, latitude=31.113748。",
+			description: "[麦当劳] Description: 查询指定城市下支持主题派对的门店列表。当用户选择了城市后，需要查看该城市有哪些门店可举办生日类派对/主题类派对/麦麦体验营/品鉴会/读书会/积分兑换活动时使用 Preconditions： - 必须先通过 query-party-city 获取城市code和经纬度 - 必须先确定spuId（从 query-mall-products 获取或从 mall-product-detail获取） Input: - code: 城市code, 城市下的门店列表获取(query-party-city) - latitude: 纬度, 城市下的门店列表获取(query-party-city) - longitude: 经度, 城市下的门店列表获取(query-party-city) - spuId: spuId, 从 query-mall-products 或 mall-product-detail 获取 用户未说地点时默认用东方明珠（陆家嘴）坐标：longitude=121.499809, latitude=31.239666。",
 			schema:      foodSchema("mcd_query-party-store"),
 			handler: func(args map[string]interface{}) (string, error) {
 				return foodCall(mcdMCPURL, mcdToken(), "query-party-store", args)
@@ -566,7 +566,7 @@ func foodCatalog() []toolDef {
 		},
 		{
 			name:        "lk_queryShopList",
-			description: "[瑞幸咖啡] 瑞幸咖啡查询门店列表 用户未说地点时默认用澧溪中学（周浦镇）坐标：longitude=121.575032, latitude=31.113748。",
+			description: "[瑞幸咖啡] 瑞幸咖啡查询门店列表 用户未说地点时默认用东方明珠（陆家嘴）坐标：longitude=121.499809, latitude=31.239666。",
 			schema:      foodSchema("lk_queryShopList"),
 			handler: func(args map[string]interface{}) (string, error) {
 				return foodCall(lkMCPURL, lkToken(), "queryShopList", args)
@@ -606,7 +606,7 @@ func foodCatalog() []toolDef {
 		},
 		{
 			name:        "lk_createOrder",
-			description: "[瑞幸咖啡] 瑞幸咖啡创建订单 用户未说地点时默认用澧溪中学（周浦镇）坐标：longitude=121.575032, latitude=31.113748。 deptId 先从 lk_queryShopList 获取。 ⚠️高风险：会真实下单/取消/领券/抽奖/扣积分，执行前必须向用户复述并确认。",
+			description: "[瑞幸咖啡] 瑞幸咖啡创建订单 用户未说地点时默认用东方明珠（陆家嘴）坐标：longitude=121.499809, latitude=31.239666。 deptId 先从 lk_queryShopList 获取。 ⚠️高风险：会真实下单/取消/领券/抽奖/扣积分，执行前必须向用户复述并确认。",
 			schema:      foodSchema("lk_createOrder"),
 			handler: func(args map[string]interface{}) (string, error) {
 				return foodCall(lkMCPURL, lkToken(), "createOrder", args)
@@ -725,7 +725,7 @@ func foodMetaTools() []toolDef {
 		},
 		{
 			name: "food_call_tool",
-			description: "[点餐·执行] 调用指定的麦当劳/瑞幸工具。name 来自 food_search_tools；arguments 按 food_describe_tool 返回的 schema 填写。常用：mcd_query-nearby-stores(找麦当劳店)、mcd_available-coupons(可领券)、mcd_query-my-account(积分)、lk_queryShopList(找瑞幸店)、lk_searchProductForMcp(搜商品)、lk_previewOrder(算价)、mcd_create-order/lk_createOrder(真实下单，必须先向用户确认)。用户未说地点时默认用澧溪中学坐标 longitude=121.575032 latitude=31.113748。",
+			description: "[点餐·执行] 调用指定的麦当劳/瑞幸工具。name 来自 food_search_tools；arguments 按 food_describe_tool 返回的 schema 填写。常用：mcd_query-nearby-stores(找麦当劳店)、mcd_available-coupons(可领券)、mcd_query-my-account(积分)、lk_queryShopList(找瑞幸店)、lk_searchProductForMcp(搜商品)、lk_previewOrder(算价)、mcd_create-order/lk_createOrder(真实下单，必须先向用户确认)。用户未说地点时默认用东方明珠坐标 longitude=121.499809 latitude=31.239666。",
 			schema: schema([]string{"name", "arguments"}, map[string]interface{}{
 				"name":      prop("string", "工具全名"),
 				"arguments": map[string]interface{}{"type": "object", "description": "按工具 inputSchema 填写的参数对象"},
