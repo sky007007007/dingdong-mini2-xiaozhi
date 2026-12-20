@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>新叮咚 mini2 关键数据速查</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --card: #ffffff;
+    --ink: #1f2328;
+    --ink-2: #57606a;
+    --ink-3: #8b949e;
+    --line: #e4e7ec;
+    --blue: #185fa5;
+    --blue-50: #e8f1fb;
+    --blue-line: #b6d4f0;
+    --green: #0f6e56;
+    --green-50: #e6f5ef;
+    --green-line: #a8ddc7;
+    --amber: #9a6700;
+    --amber-50: #fff6df;
+    --amber-line: #eed89a;
+    --code-bg: #f0f2f5;
+    --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    line-height: 1.65;
+    font-size: 15px;
+    padding: 32px 20px 64px;
+  }
+  .wrap { max-width: 900px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 26px; }
+  h1 { font-size: 26px; font-weight: 700; margin: 0 0 8px; letter-spacing: .3px; }
+  .sub { color: var(--ink-2); font-size: 14px; margin: 0; }
+  .badge {
+    display: inline-block; margin-top: 12px; padding: 4px 14px;
+    background: var(--green-50); color: var(--green); border: 1px solid var(--green-line);
+    border-radius: 999px; font-size: 13px; font-weight: 600;
+  }
+  section { margin-bottom: 18px; }
+  .panel {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 18px 22px;
+  }
+  .panel h2 { font-size: 16px; font-weight: 700; margin: 0 0 12px; color: var(--ink); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--ink-2); font-weight: 600; width: 26%; white-space: nowrap; }
+  tr:last-child td, tr:last-child th { border-bottom: none; }
+  code.inline {
+    font-family: var(--mono); background: var(--code-bg); padding: 1px 6px;
+    border-radius: 5px; font-size: 13px; word-break: break-all;
+  }
+  .cmd {
+    position: relative; background: var(--code-bg); border: 1px solid var(--line);
+    border-radius: 10px; padding: 12px 14px; margin: 10px 0 0;
+    font-family: var(--mono); font-size: 13px; color: #0b3d66;
+    white-space: pre-wrap; word-break: break-all;
+  }
+  .copy {
+    position: absolute; right: 8px; top: 8px; cursor: pointer;
+    background: #fff; border: 1px solid var(--line); border-radius: 6px;
+    font-size: 12px; padding: 3px 9px; color: var(--ink-2); font-family: inherit;
+  }
+  .copy:hover { color: var(--blue); border-color: var(--blue-line); }
+  .note {
+    background: var(--amber-50); border: 1px solid var(--amber-line);
+    color: var(--amber); border-radius: 10px; padding: 10px 14px;
+    font-size: 13.5px; margin-top: 12px;
+  }
+  .tag {
+    display: inline-block; padding: 1px 8px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; border: 1px solid var(--line);
+    background: var(--code-bg); color: var(--ink-2); white-space: nowrap;
+  }
+  .tag.ok { background: var(--green-50); color: var(--green); border-color: var(--green-line); }
+  .tag.blue { background: var(--blue-50); color: var(--blue); border-color: var(--blue-line); }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>新叮咚 mini2 · 关键数据速查</h1>
+    <p class="sub">主机名 <code class="inline">dingdong-mini2</code> · 数据采集时间 2026-12-20 12:01</p>
+    <span class="badge">运行中 · 5 个常驻服务 · 语音唤醒已启用</span>
+  </header>
+
+  <section class="panel">
+    <h2>1. 连接与网络</h2>
+    <table>
+      <tr><th>局域网 IP</th><td><code class="inline">192.168.1.50</code>（wlan0，SSID <code class="inline">your-wifi</code>）</td></tr>
+      <tr><th>MAC 地址</th><td><code class="inline">AA:BB:CC:DD:EE:FF</code></td></tr>
+      <tr><th>SSH</th><td><code class="inline">root / dingdong</code>（密码认证，端口 22）</td></tr>
+      <tr><th>USB 网卡</th><td>rndis0 <code class="inline">192.168.7.2</code>（备用）</td></tr>
+      <tr><th>PC 侧</th><td>需在 <code class="inline">your-wifi</code> WiFi 下，IP <code class="inline">192.168.1.10</code>；WiFi 漂走先 <code class="inline">netsh wlan connect name=your-wifi</code></td></tr>
+      <tr><th>Web 接口</th><td><code class="inline">http://192.168.1.50:8080</code>（alarm 内置 HTTP）</td></tr>
+    </table>
+    <div class="cmd">
+export SSH_ASKPASS="$HOME/.ssh/ap_dd.sh" SSH_ASKPASS_REQUIRE=force DISPLAY=:0
+ssh -o StrictHostKeyChecking=no -o PreferredAuthentications=password -o PubkeyAuthentication=no root@192.168.1.50<button class="copy">复制</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>2. 硬件与分区</h2>
+    <table>
+      <tr><th>芯片 / 内核</th><td>MT8516 · aarch64 · Linux 4.4.22（1 核）</td></tr>
+      <tr><th>内存</th><td>241,828 kB（约 236 MB），当前可用约 176 MB</td></tr>
+      <tr><th>/data/opt</th><td>ubi2:opt · 36M 分区 · 已用 14M / 余 <b>21M</b></td></tr>
+      <tr><th>/data</th><td>ubi1_0 · 13M 分区 · 已用 384K</td></tr>
+      <tr><th>根文件系统</th><td>只读且 100% 满；所有可写文件都在 /data 下</td></tr>
+      <tr><th>系统基线</th><td><code class="inline">2018-v2.0.0-minimal</code>（/data/etc/baseline-version）</td></tr>
+    </table>
+  </section>
+
+  <section class="panel">
+    <h2>3. 常驻服务与开机自启</h2>
+    <table>
+      <tr><th>alarm <span class="tag ok">v60.4</span></th><td>小智会话 + 音乐播放 + HTTP :8080；RSS 16.5 MB；自启 <code class="inline">boot.d/20-alarm.sh</code>（stdout 经 logfilter 过滤）</td></tr>
+      <tr><th>logfilter</th><td>Go 版（C 版会段错误拖死 alarm）；过滤 GIN 访问日志，防 13M 分区写满</td></tr>
+      <tr><th>ledd</th><td>灯环状态机；RSS 0.9 MB；自启 <code class="inline">boot.d/50-ledd.sh</code></td></tr>
+      <tr><th>keyd</th><td>物理按键映射（Go，读 evdev）；RSS 10.7 MB；自启 <code class="inline">boot.d/60-keyd.sh</code></td></tr>
+      <tr><th>waked</th><td>语音唤醒守护（Go 静态 5.8 MB）；RSS 10.7 MB；监听中（子进程 arecord 16k/单声道/16bit）；自启 <code class="inline">boot.d/70-waked.sh</code></td></tr>
+    </table>
+    <div class="note">
+      启动脚本目录 <code class="inline">/data/etc/boot.d/</code>：00-time-sync.sh、10-audio-path.sh、20-alarm.sh、30-softvol-sync.sh、50-ledd.sh、60-keyd.sh、70-waked.sh
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>4. 按键 → 动作（keyd）</h2>
+    <table>
+      <tr><th>O 键（event1, 237）</th><td>WAKE → <code class="inline">GET /ai</code>（和语音唤醒同一入口）</td></tr>
+      <tr><th>月亮键（event1, 249）</th><td>STOP 全部 → <code class="inline">/aistop</code> + <code class="inline">/stop</code>（停小智对话和音乐）</td></tr>
+      <tr><th>Vol+（event0, 115）</th><td><code class="inline">/volp</code></td></tr>
+      <tr><th>Vol−（event0, 113/114）</th><td><code class="inline">/volm</code>（mtk-kpd 把 Vol− 报成 113 MUTE，已兼容 114）</td></tr>
+      <tr><th>Mic（248）</th><td>已映射 <code class="inline">/ai</code>（兼容），但早期实测该键未上报事件——不灵时用 O 键或语音唤醒</td></tr>
+    </table>
+  </section>
+
+  <section class="panel">
+    <h2>5. 灯环状态（ledd）</h2>
+    <table>
+      <tr><th><span class="dot" style="background:#8b949e"></span>off / 待机</th><td>熄灭（WiFi 获取 IP 后默认灭）</td></tr>
+      <tr><th><span class="dot" style="background:#00beff"></span>xz-listening</th><td>听音：青色 (0,190,255) 流光</td></tr>
+      <tr><th><span class="dot" style="background:#963cff"></span>xz-thinking</th><td>思考：紫色 (150,60,255) 反向流光</td></tr>
+      <tr><th><span class="dot" style="background:#28e678"></span>xz-speaking</th><td>说话：绿色 (40,230,120) 呼吸</td></tr>
+      <tr><th><span class="dot" style="background:#285aff"></span>xz-connecting</th><td>连接中：蓝色 (40,90,255) 闪烁</td></tr>
+      <tr><th><span class="dot" style="background:#ff961e"></span>music</th><td>音乐：橙色 (255,150,30) 流光</td></tr>
+      <tr><th><span class="dot" style="background:#ff1e14"></span>alarm</th><td>闹钟：红色 (255,30,20) 呼吸</td></tr>
+    </table>
+  </section>
+
+  <section class="panel">
+    <h2>6. 语音唤醒「小度小度」</h2>
+    <table>
+      <tr><th>触发链路</th><td>持续拾音 → MFCC(12)+能量分段 → CMN → 斜率约束子序列 DTW 匹配 → 命中后先杀掉自己的 arecord 释放麦克风 → 播报「我在，请说」→ <code class="inline">GET /ai</code> → 等小智离开 idle → 重新拾音</td></tr>
+      <tr><th>应答语音</th><td><code class="inline">/data/opt/wake_greet.mp3</code>（5,832 字节，约 1.6s，DUI TTS「我在，请说」）；waked 在 <code class="inline">127.0.0.1:18099</code> 提供，经 alarm <code class="inline">/play?url=...</code> 播放</td></tr>
+      <tr><th>模板</th><td><code class="inline">/data/opt/wake.tmpl</code>（12 条，48,666 字节；备份 <code class="inline">wake.tmpl.bak3</code> 为旧 3 条版）</td></tr>
+      <tr><th>阈值</th><td><b>16.0</b>（正样本实测 0.1~15.9，底噪/别的话 19.6~25.5）</td></tr>
+      <tr><th>日志</th><td><code class="inline">/data/opt/waked.log</code>：<code class="inline">WAKE score=... -> greet + /ai</code> 命中；<code class="inline">listen ... (no)</code> 未命中</td></tr>
+      <tr><th>人工录模板</th><td><code class="inline">waked enrollseg &lt;raw&gt; &lt;tmpl&gt; &lt;起始秒&gt; &lt;结束秒&gt;</code></td></tr>
+    </table>
+    <div class="cmd">
+# 停止 / 启动唤醒监听
+kill $(pidof waked)
+sh /data/etc/boot.d/70-waked.sh
+
+# 手动前台测试模板（对一段录音打分）
+/data/opt/waked test /tmp/rec.raw /data/opt/wake.tmpl<button class="copy">复制</button>
+    </div>
+    <div class="note">
+      待观察：最近两次命中分数 15.78 / 15.92，距阈值 16.0 余量偏小；若出现漏唤醒，可把阈值调到 18~19 或再补录模板。
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>7. 小智（xiaozhi）配置</h2>
+    <table>
+      <tr><th>WebSocket</th><td><code class="inline">wss://api.tenclass.net/xiaozhi/v1/</code></td></tr>
+      <tr><th>设备标识</th><td>deviceMac <code class="inline">aa:bb:cc:dd:ee:ff</code> · clientId <code class="inline">00000000-0000-4000-8000-000000000000</code></td></tr>
+      <tr><th>会话参数</th><td>autoContinue=true · smartTrigger=true · pauseMedia=true · autoGain=true · silenceTimeoutMs=30000 · talkInterrupt=false · disableWakeDuringPlayback=false</td></tr>
+      <tr><th>当前状态</th><td><code class="inline">/xiaozhi</code> → running=false, state=idle；<code class="inline">hasToken=false</code>（走设备激活码绑定）</td></tr>
+      <tr><th>音量</th><td>默认 50（<code class="inline">volDefault</code>），闹钟 80（<code class="inline">volAlarm</code>）</td></tr>
+    </table>
+  </section>
+
+  <section class="panel">
+    <h2>8. 常用 HTTP 接口（:8080）</h2>
+    <table>
+      <tr><th><code class="inline">GET /status</code></th><td>播放器状态：version、volume、nowPlaying、isStop 等</td></tr>
+      <tr><th><code class="inline">GET /xiaozhi</code></th><td>小智配置与 status（running/state）</td></tr>
+      <tr><th><code class="inline">GET /ai</code></th><td>唤醒小智（开始对话）</td></tr>
+      <tr><th><code class="inline">GET /aistop</code></th><td>停止小智对话</td></tr>
+      <tr><th><code class="inline">GET /stop</code></th><td>停止音乐/播放</td></tr>
+      <tr><th><code class="inline">GET /volp · /volm</code></th><td>音量 + / −</td></tr>
+      <tr><th><code class="inline">GET /play?url=...</code></th><td>播放指定音频 URL（问候语走这里）</td></tr>
+      <tr><th><code class="inline">POST /aplay?rate=16000&amp;channels=1</code></th><td>直接灌 PCM 播放（需实时速率，否则丢帧）</td></tr>
+    </table>
+  </section>
+
+  <section class="panel">
+    <h2>9. 文件 / 日志 / 源码位置</h2>
+    <table>
+      <tr><th>/data/opt/</th><td>alarm、aplay、asound.conf、keyd(+log)、ledd(+log)、logfilter、waked(+log)、wake.tmpl、wake_greet.mp3、workdayAlarmClock.json、alarm.log</td></tr>
+      <tr><th>关键配置</th><td><code class="inline">/data/opt/workdayAlarmClock.json</code>、<code class="inline">/data/opt/asound.conf</code>、<code class="inline">/data/etc/wpa_supplicant.conf</code></td></tr>
+      <tr><th>PC 源码</th><td><code class="inline">src/waked/waked.go</code>、<code class="inline">tools/go-keyd/keyd.go</code>、<code class="inline">tools/daemons/ledd.c</code></td></tr>
+      <tr><th>Go 工具</th><td><code class="inline">go</code>；编译前设 <code class="inline">GOCACHE=<GOCACHE> GOTMPDIR=<GOTMPDIR> GOPATH=<GOPATH></code>，<code class="inline">CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags "-s -w"</code></td></tr>
+    </table>
+  </section>
+
+  <section class="panel">
+    <h2>10. 坑与注意</h2>
+    <table>
+      <tr><th>单核慢</th><td>同时跑多个 go build 会把机器拖死；编译一次只跑一个，放后台增量编</td></tr>
+      <tr><th>C 盘满</th><td>Go 的 GOCACHE/GOTMPDIR、Python 临时目录都要指到 F 盘</td></tr>
+      <tr><th>麦克风互斥</th><td>waked 与 xiaozhi 都开 arecord，必须“先放麦克风再 /ai”，否则报 device busy、小智静默超时</td></tr>
+      <tr><th>logfilter</th><td>必须用 Go 版；仓库预编译 C 版在该机 SIGSEGV，会连带拖死 alarm</td></tr>
+      <tr><th>WiFi 漂移</th><td>PC 会跳回 ChinaNet-LQQS-5G，连不上先切回 your-wifi</td></tr>
+      <tr><th>登录提示</th><td>SSH 输出里的 post-quantum / vulnerable / upgraded 是 OpenSSH 警告，可忽略</td></tr>
+    </table>
+  </section>
+
+</div>
+<script>
+document.querySelectorAll('.copy').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    var text = btn.parentElement.innerText.replace(/复制\s*$/,'').trim();
+    navigator.clipboard.writeText(text).then(function(){
+      var old = btn.textContent; btn.textContent = '已复制';
+      setTimeout(function(){ btn.textContent = old; }, 1200);
+    });
+  });
+});
+</script>
+</body>
+</html>

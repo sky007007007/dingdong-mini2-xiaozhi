@@ -1,0 +1,316 @@
+/*
+ * 天气
+ * zyyme 20231120
+ * v1.0
+ */
+
+package weather
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log"
+	"strconv"
+	"strings"
+	"workdayAlarmClock/app"
+	"workdayAlarmClock/conf"
+
+	"github.com/zanjie1999/httpme"
+)
+
+// 没查到
+var errNoResult = errors.New("没有结果")
+
+// GetCityCode 用市/区名查询天气代码
+func GetCityCode(q string) (string, string, error) {
+	q = strings.TrimSpace(q)
+	if q == "" {
+		return "", "", errNoResult
+	}
+	code, ref, err := searchCityCode(q)
+	if err == nil {
+		return code, ref, nil
+	}
+	if err != errNoResult {
+		return "", "", err
+	}
+	if s := strings.Trim(q, "区县市"); s != q && s != "" {
+		if code, ref, err = searchCityCode(s); err == nil {
+			return code, ref, nil
+		}
+	}
+	return "", "", errNoResult
+}
+
+// searchCityCode 查天气网的城市搜索接口
+func searchCityCode(q string) (string, string, error) {
+	resp, err := httpme.Get("https://toy1.weather.com.cn/search", httpme.Params{"cityname": q}, httpme.Header{"Referer": "http://www.weather.com.cn/"})
+	if err != nil {
+		log.Println("GetCityCode 请求出错", err)
+		return "", "", err
+	}
+	t := resp.Text()
+	log.Println("GetCityCode:", t)
+	j, err := parseCitySearch(t)
+	if err != nil {
+		log.Println("GetCityCode 解析出错", err)
+		return "", "", err
+	}
+	// 结果里混着街道/乡镇（12位）和景点（带字母），这些代码查不到天气，
+	// 所以取第一个9位的城市代码
+	for _, item := range j {
+		ref := item["ref"]
+		code := strings.Split(ref, "~")[0]
+		if isCityCode(code) {
+			return code, ref, nil
+		}
+	}
+	return "", "", errNoResult
+}
+
+// parseCitySearch 取出返回里的城市列表。
+// 正常返回是 ([{...}])，没结果或接口抽风时只有一个 () 或 ([])，
+// 以前按位置切 [1:len-1] 会切出空串，报 unexpected end of JSON input
+func parseCitySearch(t string) ([]map[string]string, error) {
+	start, end := strings.Index(t, "["), strings.LastIndex(t, "]")
+	if start == -1 || end <= start {
+		return nil, errNoResult
+	}
+	var j []map[string]string
+	if err := json.Unmarshal([]byte(t[start:end+1]), &j); err != nil {
+		return nil, err
+	}
+	return j, nil
+}
+
+// isCityCode 城市代码是9位数字；街道/乡镇12位、景点带字母，天气页都查不到
+func isCityCode(code string) bool {
+	if len(code) != 9 {
+		return false
+	}
+	for _, c := range code {
+		if c < '0' || c > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+func GetWeatherApi(code string) (map[string]string, map[string]string, string, string, error) {
+	if code != "" {
+		resp, err := httpme.Get("http://d1.weather.com.cn/weather_index/"+code+".html", httpme.Header{"Referer": "http://www.weather.com.cn/html/weather/" + code + ".html"})
+		if err != nil {
+			log.Println("GetWeather 请求出错", err)
+			return nil, nil, "", "", err
+		}
+		if resp.R.Request.URL.Path == "/other/weather_error_404.html" {
+			return nil, nil, "", "", errors.New("code错误")
+		}
+
+		// 如果code不对会炸无法判断
+		str := resp.Text()
+
+		// 今天天气
+		// indexStart := strings.Index(str, "weatherinfo\":")
+		// indexEnd := strings.Index(str, "};var alarmDZ")
+		// jsonCityDZ := str[indexStart+13 : indexEnd]
+		// fmt.Println("GetWeather weatherinfo", jsonCityDZ)
+
+		// 20260819当天天气文字描述没了(比如晴转多云)
+		// indexStart := strings.Index(str, "\"weather\":\"")
+		// indexEnd := strings.Index(str, "\",\"wd\"")
+		// weather := str[indexStart+11 : indexEnd]
+
+		// 预警
+		indexStart := strings.Index(str, "\"w9\":\"")
+		indexEnd := strings.Index(str, "\",\"w10\"")
+		alarm := ""
+		if indexStart != -1 && indexEnd != -1 {
+			alarm = str[indexStart+6 : indexEnd]
+		}
+		log.Println("GetWeather alarm", alarm)
+
+		// 名字 当前气温 天气 日期
+		indexStart = strings.Index(str, "dataSK =")
+		indexEnd = strings.Index(str, ";var dataZS")
+		if indexStart == -1 || indexEnd == -1 || indexEnd <= indexStart {
+			return nil, nil, "", "", errors.New("天气数据解析失败")
+		}
+		jsonDataSK := str[indexStart+8 : indexEnd]
+		log.Println("GetWeather sk", jsonDataSK)
+
+		// 5天预报只取今天
+		indexStart = strings.Index(str, "\"f\":[")
+		// jsonFC := str[indexStart+4 : len(str)-1]
+		indexEnd = strings.Index(str, ",{\"fa")
+		if indexStart == -1 || indexEnd == -1 || indexEnd <= indexStart {
+			return nil, nil, "", "", errors.New("天气数据解析失败")
+		}
+		jsonFC := str[indexStart+5 : indexEnd]
+		log.Println("GetWeather fc", jsonFC)
+
+		// 图标转文字
+		weatherMap := map[string]string{
+			"00": "晴",
+			"01": "多云",
+			"02": "阴",
+			"03": "阵雨",
+			"04": "雷阵雨",
+			"05": "雷阵雨伴有冰雹",
+			"06": "雨夹雪",
+			"07": "小雨",
+			"08": "中雨",
+			"09": "大雨",
+			"10": "暴雨",
+			"11": "大暴雨",
+			"12": "特大暴雨",
+			"13": "阵雪",
+			"14": "小雪",
+			"15": "中雪",
+			"16": "大雪",
+			"17": "暴雪",
+			"18": "雾",
+			"19": "冻雨",
+			"20": "沙尘暴",
+			"21": "小到中雨",
+			"22": "中到大雨",
+			"23": "大到暴雨",
+			"24": "暴雨到大暴雨",
+			"25": "大暴雨到特大暴雨",
+			"26": "小到中雪",
+			"27": "中到大雪",
+			"28": "大到暴雪",
+			"29": "浮尘",
+			"30": "扬沙",
+			"31": "强沙尘暴",
+			"32": "霾",
+		}
+		if len(jsonFC) < 19 {
+			return nil, nil, "", "", errors.New("天气数据解析失败")
+		}
+		fa := jsonFC[7:9]
+		fb := jsonFC[17:19]
+		var weather string
+		if fa == fb {
+			weather = weatherMap[fa]
+		} else {
+			weather = weatherMap[fa] + "转" + weatherMap[fb]
+		}
+		log.Println("GetWeather weather", weather)
+
+		var sk, fc map[string]string
+		err = json.Unmarshal([]byte(jsonFC), &fc)
+		if err != nil {
+			return sk, fc, weather, alarm, err
+		}
+		err = json.Unmarshal([]byte(jsonDataSK), &sk)
+		if err != nil {
+			return sk, fc, weather, alarm, err
+		}
+		return sk, fc, weather, alarm, nil
+	}
+	return nil, nil, "", "", errors.New("没有code查什么？")
+}
+
+func GetWeather(code string) string {
+	if code == "" {
+		code = conf.Cfg.WeatherCityCode
+	}
+	if code != "" {
+		sk, fc, weather, alarm, err := GetWeatherApi(code)
+		if err == nil {
+			// 更新cfg中的天气
+			if sk["date"] != conf.Cfg.Today {
+				// 过了一天
+				conf.Cfg.Lastday = conf.Cfg.Today
+				conf.Cfg.LastdayFc = conf.Cfg.TodayFc
+				conf.Cfg.LastdayFd = conf.Cfg.TodayFd
+				conf.Cfg.Today = sk["date"]
+				conf.Cfg.TodayFc, _ = strconv.Atoi(fc["fc"])
+				conf.Cfg.TodayFd, _ = strconv.Atoi(fc["fd"])
+				conf.Save()
+			} else {
+				// 更新计算缓存但不保存
+				conf.Cfg.TodayFc, _ = strconv.Atoi(fc["fc"])
+				conf.Cfg.TodayFd, _ = strconv.Atoi(fc["fd"])
+			}
+
+			msg := "今天是" + sk["date"] + "，" + sk["cityname"] + weather + "，" + fc["fc"] + "到" + fc["fd"] + "度，"
+			if conf.Cfg.TodayFc > conf.Cfg.LastdayFc {
+				msg += fmt.Sprintf("最高比昨天高%d度，", conf.Cfg.TodayFc-conf.Cfg.LastdayFc)
+			} else if conf.Cfg.TodayFc < conf.Cfg.LastdayFc {
+				msg += fmt.Sprintf("最高比昨天低%d度，", conf.Cfg.LastdayFc-conf.Cfg.TodayFc)
+			}
+			if conf.Cfg.TodayFd > conf.Cfg.LastdayFd {
+				msg += fmt.Sprintf("最低比昨天高%d度，", conf.Cfg.TodayFd-conf.Cfg.LastdayFd)
+			} else if conf.Cfg.TodayFd < conf.Cfg.LastdayFd {
+				msg += fmt.Sprintf("最低比昨天低%d度，", conf.Cfg.LastdayFd-conf.Cfg.TodayFd)
+			}
+
+			msg += "现在" + sk["weather"] + "，" + sk["temp"] + "度。" + alarm
+			// 给android返回当前天气
+			app.SendLocal("WEATHER " + sk["weather"] + sk["temp"] + "℃")
+			// xx区发布雷雨大风红色预警信号 之类的信息
+			app.SendLocal("WEATHERAL " + shortAlarm(alarm))
+			return msg
+		} else {
+			// 错误已经输出过一次了
+			return ""
+		}
+	}
+	return ""
+}
+
+func shortAlarm(s string) string {
+	// 【咩咩区雷雨大风黄色预警信号】受北方向移近的雷雨云团影响，预计未来2-3小时我区有雷雨，并伴有6到8级阵风和短时强降水，咩咩区气象台于1月30日23时15分发布雷雨大风黄色预警信号，请注意防御局地雷击、短时大风、短时强降水及其导致的次生灾害。（预警信息来源：国家预警信息发布中心）
+	// 【咩咩区森林火险黄色预警信号升级为橙色】近期天气干燥，森林火险气象等级高，森林火灾易发生，咩咩区气象台于1月2日12时34分将森林火险黄色预警信号升级为森林火险橙色预警信号，请注意森林防火和用火用电安全。（预警信息来源：国家预警信息发布中心）
+	// 【咩咩区寒冷黄色预警信号】预计，19日受较强冷空气影响，我区日平均气温将下降至12℃以下，咩咩区气象台于12月18日17时01分发布寒冷黄色预警信号，请注意防寒保暖。（预警信息来源：国家预警信息发布中心）
+	if s == "" {
+		return ""
+	}
+	// 标题
+	a, b := strings.Index(s, "【"), strings.Index(s, "】")
+	if a == -1 || b == -1 || b < a+len("【") {
+		return s
+	}
+	title := s[a : b+len("】")]
+
+	// 标题之后的内容，兼容有没有“预计”、正文里带不带日期等写法
+	rest := s[b+len("】"):]
+
+	// 发布时间：定位到“气象台（于）”，再往后找“日”，避免误取正文开头的“19日受……”
+	// 结束位置统一取“分”，兼容“分发布 / 分将……升级为 / 分继续发布”等格式
+	timePart := ""
+	stationIdx := strings.Index(rest, "气象台于")
+	if stationIdx == -1 {
+		stationIdx = strings.Index(rest, "气象台")
+	}
+	if stationIdx != -1 {
+		afterStation := rest[stationIdx:]
+		if d := strings.Index(afterStation, "日"); d != -1 {
+			afterDay := afterStation[d+len("日"):]
+			if m := strings.Index(afterDay, "分"); m != -1 {
+				timePart = afterDay[:m]
+				timePart = strings.ReplaceAll(timePart, "时", ":")
+			}
+		}
+	}
+
+	// 描述：标题之后到发布单位之前；有“预计”时从“预计”开始，去掉前面的铺垫
+	const cutset = "，,。；;、 \t\r\n"
+	descEnd := len(rest)
+	if stationIdx != -1 {
+		// “气象台”前面还有区域名，再往前才是分隔标点
+		descEnd = stationIdx
+		if i := strings.LastIndexAny(rest[:stationIdx], cutset); i != -1 {
+			descEnd = i
+		}
+	}
+	desc := strings.Trim(rest[:descEnd], cutset)
+	if p := strings.Index(desc, "预计"); p > 0 {
+		desc = desc[p:]
+	}
+
+	return timePart + title + desc
+}

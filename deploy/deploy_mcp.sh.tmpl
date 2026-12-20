@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# 一键交叉编译并部署 mcpgo 到叮咚 mini2（arm64 Linux）
+#
+# 用法：
+#   DD_HOST=<音箱IP> DD_PASS=<SSH密码> MCP_SRC=./src/mcpgo bash deploy_mcp.sh.tmpl
+#   （也可先在 ~/.ssh/ap_dd.sh 写好 askpass 脚本并 export SSH_ASKPASS，省略 DD_PASS）
+#
+# 说明：
+#   - 本机需要 Go 1.23+（CGO_ENABLED=0 静态编译；音箱 glibc 很老）
+#   - 首次部署还需在设备上准备 /data/opt/mcp-token（小智控制台 MCP 接入点 token）；
+#     角色切换另需 /data/opt/role-config.json、/data/opt/roles.json（见 docs/05）
+#   - 设备存储紧张：先传 /tmp 再 mv，避免覆盖正在运行的二进制
+set -euo pipefail
+
+SRC="${MCP_SRC:-./src/mcpgo}"
+HOST="${DD_HOST:?请设置 DD_HOST=<音箱IP>}"
+PORT="${DD_PORT:-22}"
+USER="${DD_USER:-root}"
+
+# 免交互密码：优先用 SSH_ASKPASS（如 ~/.ssh/ap_dd.sh），否则用 DD_PASS 生成临时 askpass
+if [ -z "${SSH_ASKPASS:-}" ] && [ -n "${DD_PASS:-}" ]; then
+    TMP_ASK="$(mktemp)"
+    printf '#!/bin/sh\necho "%s"\n' "$DD_PASS" > "$TMP_ASK"
+    chmod +x "$TMP_ASK"
+    export SSH_ASKPASS="$TMP_ASK" SSH_ASKPASS_REQUIRE=force DISPLAY=:0
+fi
+
+SSH="ssh -o StrictHostKeyChecking=no -o PreferredAuthentications=password -o PubkeyAuthentication=no -p $PORT $USER@$HOST"
+
+echo "[1/5] 交叉编译 arm64（静态）..."
+OUT_BIN="$(mktemp)"
+( cd "$SRC" && unset HTTP_PROXY HTTPS_PROXY http_proxy https_proxy ALL_PROXY all_proxy && \
+  CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags "-s -w" -o "$OUT_BIN" . )
+ls -l "$OUT_BIN"
+
+echo "[2/5] gzip+base64 管道上传（比 scp/裸管道稳）..."
+gzip -9 -c "$OUT_BIN" | base64 -w0 | $SSH "base64 -d | gzip -d > /tmp/mcpgo.new && chmod +x /tmp/mcpgo.new && md5sum /tmp/mcpgo.new"
+
+echo "[3/5] 停旧进程并原子替换..."
+$SSH "kill \$(pidof mcpgo) 2>/dev/null; sleep 1; mv /tmp/mcpgo.new /data/opt/mcpgo && chmod +x /data/opt/mcpgo && sync"
+
+echo "[4/5] 安装开机自启脚本 /data/etc/boot.d/40-mcp.sh..."
+$SSH 'printf "#!/bin/sh\nnohup /data/opt/mcpgo >> /data/opt/mcpgo.log 2>&1 &\n" > /data/etc/boot.d/40-mcp.sh; chmod +x /data/etc/boot.d/40-mcp.sh'
+
+echo "[5/5] 启动并查看日志..."
+$SSH "nohup /data/opt/mcpgo >> /data/opt/mcpgo.log 2>&1 & sleep 3; tail -5 /data/opt/mcpgo.log"
+echo "完成。日志若出现 Successfully connected 即已接入小智 MCP 网关。"

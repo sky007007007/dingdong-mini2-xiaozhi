@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "target_hardware": "LS-TOP2 (MT8516 / NAND TC58BVG0S3HTA00 128MiB SLC)",
+  "baseline_name": "2018 Factory Baseline + Minimal Universal USRDATA (v2.0)",
+  "expected_uboot_prefix_len": 188924,
+  "expected_uboot_prefix_sha256": "fe396a0eba3ec0d185b576027a583a92277570410fa90571b84505b23768b347",
+  "uncompressed": {
+    "ROOTFS1_2018.bin": {
+      "size": 38273024,
+      "sha256": "d94e2df34d5774597d553b2f3e03359cdfedfa9d46943ea21968fc7cc1b02e31"
+    }
+  },
+  "files": {
+    "TEE1_2018.bin": {
+      "size": 1310720,
+      "sha256": "384ac08885c0e963f6b35eb37251ff57acef48d50bb8ce5e74952c384db509d1"
+    },
+    "BOOTIMG1_2018.bin": {
+      "size": 4849664,
+      "sha256": "972c9fe91a5717836b9bfcbda20e21348c5e5a8206b2dbd388f1086c3a3564db"
+    },
+    "ROOTFS1_2018.bin.gz": {
+      "size": 33535016,
+      "sha256": "3f556af637a2aafae0fc00f435ac2bf5c0a4d9fb2a3126898d31ee0f44f2eed5"
+    },
+    "MISC_2018.bin": {
+      "size": 2048,
+      "sha256": "29bfbf14a1f7be7818a1a212a19155738aef83757962c979c3c907e0d9895a92"
+    },
+    "userdata_universal.ubi": {
+      "size": 2228224,
+      "sha256": "5ebfe0f3fccacd7e9c85d6c9391be0fc1f1ea3fe7fa7b2ce54c77dd4a8d173d2"
+    },
+    "mtd_flasher": {
+      "size": 663480,
+      "sha256": "85a1b7dadbc970df5df46df44f1c9e155d97e5495fb9c264d0a3022247abbfd0"
+    },
+    "lk.bin": {
+      "size": 184216,
+      "sha256": "c8fc879168814be202a0f4ae8841ed27d1ebd83ef404367c56afb8372b7b0e24"
+    }
+  }
+}

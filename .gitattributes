@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.sh text eol=lf
+bin/* -text
+*.bin -text
+*.tmpl -text
+*.ubi -text

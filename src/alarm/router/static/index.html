@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="format-detection" content="telephone=no" />
+    <title>工作咩闹钟</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <style>
+        /* 模式相关的按钮先藏起来，等 /status 返回后再显示，避免闪一下 */
+        .app-only, .linux-only { display: none; }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <header class="page-head">
+            <img class="brand" src="/favicon.ico" width="44" height="44" alt="">
+            <div class="page-head-text">
+                <h1 class="page-title">工作咩闹钟<span class="ver" id="ver"></span></h1>
+            </div>
+        </header>
+
+        <div class="status status-toggle" id="statusMsg" title="点击展开/收起待播放列表"></div>
+
+        <div class="queue-box" id="queueBox" hidden>
+            <div class="queue-list" id="queueList"></div>
+            <div class="queue-tip" id="queueTip"></div>
+        </div>
+
+        <section class="card card-flush">
+            <div class="btn-row">
+                <form action="/stop">
+                    <button type="submit">停止</button>
+                </form>
+                <form action="/pause">
+                    <button type="submit">暂停</button>
+                </form>
+                <form action="/resume">
+                    <button type="submit">恢复播放</button>
+                </form>
+                <form action="/like">
+                    <button type="submit">❤️收藏</button>
+                </form>
+            </div>
+            <div class="btn-row">
+                <form action="/volm">
+                    <button type="submit">音量减</button>
+                </form>
+                <form action="/volp">
+                    <button type="submit">音量加</button>
+                </form>
+                <form action="/prev">
+                    <button type="submit">上一首</button>
+                </form>
+                <form action="/next">
+                    <button type="submit">下一首</button>
+                </form>
+            </div>
+        </section>
+
+        <form class="card line-card" action="/play" method="get" id="playUrlForm" onsubmit="return playurl()">
+            <div class="line">
+                <span class="line-btn"><button type="submit">播放url</button></span>
+                <span class="line-input"><input type="text" name="url" id="playUrl" value="http://127.0.0.1:8080/static/music.mp3"></span>
+                <span class="line-tail"><label>循环 <input type="checkbox" name="loopMode" value="0"></label></span>
+            </div>
+        </form>
+
+        <form class="card line-card" action="/playlist" method="get" id="playlistForm" onsubmit="return playlist()">
+            <div class="line">
+                <span class="line-btn"><button type="submit">播放歌单</button></span>
+                <span class="line-input"><input type="text" name="id" id="playlistId" placeholder="歌单id或分享链接" value="21777546"></span>
+                <span class="line-tail line-tail-wide">
+                    <select name="random">
+                        <option value="0">顺序播放</option>
+                        <option value="1">随机播放</option>
+                    </select>
+                </span>
+            </div>
+        </form>
+
+        <form class="card line-card" action="/playmusic" method="get" id="playmusicForm" onsubmit="return playmusic()">
+            <div class="line">
+                <span class="line-btn"><button type="submit">播放歌曲</button></span>
+                <span class="line-input"><input type="text" name="id" id="playmusicId" placeholder="歌曲id或分享链接" value="2604307454"></span>
+                <span class="line-tail"><label>循环 <input type="checkbox" name="loopMode" id="loopMode" value="0"></label></span>
+            </div>
+        </form>
+
+        <form class="card line-card" action="/timeStop" method="get" id="timeStopForm">
+            <div class="line">
+                <span class="line-btn"><button type="submit">定时停止</button></span>
+                <span class="line-input"><input type="number" name="min" id="timeStop" value="30.0" min="0" step="0.5"></span>
+                <span class="line-tail">分钟后</span>
+            </div>
+        </form>
+
+        <nav class="page-nav">
+            <a href="/restart">重启</a>
+            <a href="javascript:checkUpdate()">检查更新</a>
+            <a href="/alarm.html">闹钟设置</a>
+            <a href="/playlist.html">我的歌单</a>
+            <a class="app-only" href="/echo?msg=SCREENON">亮屏</a>
+            <a class="app-only" href="/echo?msg=SCREENOFF">熄屏</a>
+            <a class="app-only" href="javascript:location.href='//'+location.hostname+':8880'">查看摄像头</a>
+            <a href="/eq.html">均衡器</a>
+            <a class="linux-only" href="/xiaozhi.html">小智AI</a>
+        </nav>
+    </div>
+    <script>
+        function playlist() {
+            var pl = document.getElementById('playlistId').value
+            saveItem('lastPlayList', pl);
+            return true;
+        }
+        function playmusic() {
+            var pl = document.getElementById('playmusicId').value
+            saveItem('lastPlayMusic', pl);
+            return true;
+        }
+        function playurl() {
+            saveItem('lastPlayUrl', document.getElementById('playUrl').value);
+        }
+        // iOS 无痕模式下 localStorage 会直接抛异常，读写都要包起来
+        function saveItem(key, value) {
+            try {
+                localStorage.setItem(key, value);
+            } catch (e) {}
+        }
+        function readItem(key) {
+            try {
+                return localStorage.getItem(key);
+            } catch (e) {
+                return null;
+            }
+        }
+        // 检查更新，只查不下载；有新版本再给出更新按钮
+        function checkUpdate() {
+            var el = document.getElementById('statusMsg');
+            el.innerHTML = '正在检查更新...';
+            var xhr = new XMLHttpRequest();
+            xhr.open('GET', '/checkUpdate?t=' + Date.now(), true);
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState != 4) return;
+                if (xhr.status != 200) {
+                    var msg = '检查更新失败';
+                    try { msg += '：' + JSON.parse(xhr.responseText).error } catch (e) {}
+                    el.innerHTML = msg;
+                    return;
+                }
+                var d = JSON.parse(xhr.responseText);
+                if (!d.hasUpdate) {
+                    el.innerHTML = '已是最新版本 v' + d.current;
+                    return;
+                }
+                var html = '发现新版本 v' + d.latest + (d.size ? '（' + (d.size / 1048576).toFixed(1) + 'MB）' : '');
+                if (d.isApp) {
+                    // App 里装不了 Release 的安装包，更新走 App 自己的菜单
+                    html += '<br>请到App的菜单中点击「立即更新」来进行更新';
+                } else if (d.asset) {
+                    html += '<br><a href="/selfUpdate">立即更新并重启</a>';
+                } else {
+                    html += '<br>没有适合当前设备的更新文件，请手动下载';
+                }
+                el.innerHTML = html;
+            };
+            xhr.send();
+        }
+        // songLink 正在播放歌曲的跳转地址，按当前平台来：
+        // 网易云用数字 id，QQ 用 songmid，酷狗的单曲 id 是 hash_albumid
+        function songLink(api, id, url) {
+            if (id) {
+                if (api === 'qq') {
+                    return 'https://y.qq.com/n/ryqq/songDetail/' + id;
+                }
+                if (api === 'kugou') {
+                    var parts = String(id).split('_');
+                    return 'https://www.kugou.com/song/#hash=' + parts[0] +
+                        (parts[1] ? '&album_id=' + parts[1] : '');
+                }
+                return 'https://music.163.com/#/song?id=' + id;
+            }
+            return url || '';
+        }
+        // ===== 待播放列表：点状态卡片向下展开，每页 15 条滚动到底懒加载 =====
+        // 页码由浏览器自己维护，服务端只按 page 回一页；rev 对不上说明列表整体换过，清空重拉
+        var queueOpen = false;
+        var queueLoading = false;
+        var queueRev = 0;
+        var queueFirst = 0;
+        var queueTotal = 0;
+        var queuePage = 0;
+        var queueHasMore = false;
+        var queueItems = [];
+        // 上一次 /status 里的待播放状态，用来判断列表是否要重拉（焦点回来/定时轮询）
+        var statusQueueRev = null;
+        var statusQueueIdx = null;
+
+        function escapeHtml(s) {
+            return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function renderQueue() {
+            var html = '';
+            for (var i = 0; i < queueItems.length; i++) {
+                var it = queueItems[i];
+                var name = it.name ? escapeHtml(it.name) : ('歌曲 ' + escapeHtml(it.id));
+                var cls = 'queue-item' + (it.index === queueFirst ? ' current' : '');
+                html += '<div class="' + cls + '" onclick="jumpQueue(' + it.index + ')">' + name + '</div>';
+            }
+            document.getElementById('queueList').innerHTML = html;
+            document.getElementById('queueTip').innerHTML = queueLoading ? '加载中…' :
+                (queueItems.length ? '' : '没有待播放歌曲');
+            // 一页填不满容器就不会有滚动事件，还有下一页就接着补
+            var list = document.getElementById('queueList');
+            if (queueOpen && !queueLoading && queueHasMore && list.scrollHeight <= list.clientHeight + 4) {
+                loadQueuePage();
+            }
+        }
+
+        function resetQueue() {
+            queueItems = [];
+            queuePage = 0;
+            queueHasMore = true;
+            queueRev = 0;
+            queueFirst = 0;
+            queueTotal = 0;
+        }
+
+        function toggleQueue() {
+            queueOpen = !queueOpen;
+            var box = document.getElementById('queueBox');
+            if (!queueOpen) {
+                box.hidden = true;
+                return;
+            }
+            box.hidden = false;
+            resetQueue();
+            renderQueue();
+            loadQueuePage();
+        }
+
+        function jumpQueue(index) {
+            if (index === queueFirst) return; // 点当前正在播的这首不处理
+            var xhr = new XMLHttpRequest();
+            xhr.open('POST', '/api/queue/jump', true);
+            xhr.setRequestHeader('Content-Type', 'application/json');
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState != 4) return;
+                var d = null;
+                try { d = JSON.parse(xhr.responseText); } catch (e) {}
+                // 不管成功失败都按最新状态从第一页重拉
+                queueItems = [];
+                queuePage = 0;
+                queueHasMore = true;
+                if (d) {
+                    queueRev = d.rev;
+                    queueFirst = d.first;
+                    queueTotal = d.total;
+                }
+                renderQueue();
+                loadQueuePage();
+            };
+            xhr.send(JSON.stringify({rev: queueRev, index: index}));
+        }
+
+        function loadQueuePage() {
+            if (!queueOpen || queueLoading) return;
+            if (queuePage > 0 && !queueHasMore) return;
+            queueLoading = true;
+            var tip = document.getElementById('queueTip');
+            if (tip) tip.innerHTML = '加载中…';
+            var sentRev = queueRev;
+            var sentPage = queuePage;
+            var xhr = new XMLHttpRequest();
+            xhr.open('GET', '/api/queue?rev=' + sentRev + '&page=' + sentPage + '&t=' + Date.now(), true);
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState != 4) return;
+                queueLoading = false;
+                if (!queueOpen) return;
+                if (xhr.status != 200) {
+                    document.getElementById('queueTip').innerHTML = '加载失败';
+                    return;
+                }
+                var d = JSON.parse(xhr.responseText);
+                var page = sentPage;
+                if (d.rev != sentRev) {
+                    // 服务端列表整体换过/清空过：这份就是最新第一页，清空重填
+                    queueItems = [];
+                    page = 0;
+                    queueRev = d.rev;
+                } else if (d.first != queueFirst) {
+                    // 切歌/上一首导致首行下标移动：丢掉旧列表，从第一页重拉
+                    queueItems = [];
+                    queuePage = 0;
+                    queueHasMore = true;
+                    queueFirst = d.first;
+                    queueTotal = d.total;
+                    renderQueue();
+                    loadQueuePage();
+                    return;
+                }
+                queueFirst = d.first;
+                queueTotal = d.total;
+                for (var i = 0; i < d.items.length; i++) {
+                    var it = d.items[i];
+                    if (it.index < queueFirst) continue;
+                    var found = false;
+                    for (var k = 0; k < queueItems.length; k++) {
+                        if (queueItems[k].index === it.index) {
+                            queueItems[k] = it;
+                            found = true;
+                            break;
+                        }
+                    }
+                    if (!found) queueItems.push(it);
+                }
+                queueItems.sort(function(a, b) { return a.index - b.index; });
+                queuePage = page + 1;
+                var last = queueItems.length ? queueItems[queueItems.length - 1].index : queueFirst - 1;
+                queueHasMore = (last + 1) < queueTotal;
+                renderQueue();
+            };
+            xhr.send();
+        }
+
+        // 状态信息
+        function getStatus() {
+            var xhr = new XMLHttpRequest();
+            xhr.open('GET', '/status?t=' + Date.now(), true);
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState == 4 && xhr.status == 200) {
+                    var d = JSON.parse(xhr.responseText);
+                    // 按运行模式显示按钮：App 下才有亮屏/熄屏/摄像头，Linux 下才有小智AI
+                    var appOnly = document.querySelectorAll('.app-only');
+                    var linuxOnly = document.querySelectorAll('.linux-only');
+                    for (var i = 0; i < appOnly.length; i++) {
+                        appOnly[i].style.display = d.isApp ? 'inline-block' : 'none';
+                    }
+                    for (var j = 0; j < linuxOnly.length; j++) {
+                        linuxOnly[j].style.display = d.isApp ? 'none' : 'inline-block';
+                    }
+                    var nowText = d.nowPlaying ? d.nowPlaying : '正在播放';
+                    // 正在播放的歌名按当前平台跳对应网站，别再固定跳网易云
+                    var nowLink = songLink(d.musicApi, d.nowId, d.nowUrl);
+                    var msg = (d.batLevel ? '电量 ' + d.batLevel.trim() + '%<br>' : '')
+                    + (d.stopUnix ? '将在 ' + new Date(d.stopUnix*1000).toLocaleString('af').split(' ')[1] + ' 后停止<br>' : '')
+                    + (d.skipAlarm ? '将跳过 ' + d.skipAlarm + ' 次闹钟<br>' : '')
+                    + (d.isStop ? '已停止播放' : d.isPaused ? '已暂停播放' : (d.isAlarm ? '闹钟 ' : '')
+                    + (d.playList && d.playList.length > 0 ? '待播放 '+d.playList.length + ' 首 ' : '')
+                    + (nowLink ? '<a href="' + nowLink + '" target="_blank">' + nowText + '</a>' : ''));
+                    document.getElementById('statusMsg').innerHTML = msg;
+                    if (d.version) {
+                        document.getElementById('ver').innerHTML = 'v' + d.version;
+                    }
+                    // 列表展开着的时候，当前项变了（切歌/上一首）或列表版本变了就重拉第一页
+                    var queueChanged = statusQueueRev !== null &&
+                        (d.queueRev != statusQueueRev || d.queueIdx != statusQueueIdx);
+                    statusQueueRev = d.queueRev;
+                    statusQueueIdx = d.queueIdx;
+                    if (queueOpen && queueChanged) {
+                        resetQueue();
+                        renderQueue();
+                        loadQueuePage();
+                    }
+                }
+            }
+            xhr.send();
+        }
+        // 回填上次输入，只在打开页面时做一次：
+        // getStatus 现在会定时跑，回填混在里面会把正在输入的内容刷掉
+        function restoreInputs() {
+            var lastPlayUrl = readItem('lastPlayUrl')
+            if (lastPlayUrl) {
+                document.getElementById('playUrl').value = lastPlayUrl
+            }
+            var lastPlayList = readItem('lastPlayList')
+            if (lastPlayList) {
+                document.getElementById('playlistId').value = lastPlayList
+            }
+            var lastPlayMusic = readItem('lastPlayMusic')
+            if (lastPlayMusic) {
+                document.getElementById('playmusicId').value = lastPlayMusic
+            }
+        }
+        window.onload = function () {
+            restoreInputs();
+            getStatus();
+            // 点状态卡片展开/收起待播放列表（点里面的歌名链接不算）
+            document.getElementById('statusMsg').onclick = function(e) {
+                e = e || window.event;
+                var t = e.target || e.srcElement;
+                if (t && t.tagName && String(t.tagName).toLowerCase() === 'a') return;
+                toggleQueue();
+            };
+            var ql = document.getElementById('queueList');
+            if (ql) {
+                ql.onscroll = function() {
+                    if (this.scrollTop + this.clientHeight >= this.scrollHeight - 20) {
+                        loadQueuePage();
+                    }
+                };
+            }
+        };
+        // 切回来时立刻刷一次
+        window.onfocus = getStatus;
+        // 一分钟刷一次
+        setInterval(getStatus, 30000);
+        window.onpageshow = function(event) {
+            if (event.persisted || window.performance && window.performance.navigation.type == 2) {
+                getStatus();
+            }
+        }
+    </script>
+</body>
+</html>

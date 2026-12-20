@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>叮咚 mini2 刷机到小智绑定 · 完整流程</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --card: #ffffff;
+    --ink: #1f2328;
+    --ink-2: #57606a;
+    --ink-3: #8b949e;
+    --line: #e4e7ec;
+    --blue: #185fa5;
+    --blue-50: #e8f1fb;
+    --blue-line: #b6d4f0;
+    --green: #0f6e56;
+    --green-50: #e6f5ef;
+    --green-line: #a8ddc7;
+    --amber: #9a6700;
+    --amber-50: #fff6df;
+    --amber-line: #eed89a;
+    --code-bg: #f0f2f5;
+    --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    line-height: 1.7;
+    font-size: 15px;
+    padding: 32px 20px 64px;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 28px; }
+  h1 { font-size: 26px; font-weight: 700; margin: 0 0 8px; letter-spacing: .3px; }
+  .sub { color: var(--ink-2); font-size: 14px; margin: 0; }
+  .badge {
+    display: inline-block; margin-top: 14px; padding: 4px 14px;
+    background: var(--green-50); color: var(--green); border: 1px solid var(--green-line);
+    border-radius: 999px; font-size: 13px; font-weight: 600;
+  }
+  section { margin-bottom: 22px; }
+  .panel {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 20px 22px;
+  }
+  .panel h2 { font-size: 16px; font-weight: 700; margin: 0 0 14px; color: var(--ink); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--ink-2); font-weight: 600; width: 34%; }
+  tr:last-child td, tr:last-child th { border-bottom: none; }
+  code.inline { font-family: var(--mono); background: var(--code-bg); padding: 1px 6px; border-radius: 5px; font-size: 13px; }
+
+  .flowhead { font-size: 16px; font-weight: 700; margin: 30px 0 18px; }
+
+  .step {
+    position: relative; background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 18px 22px 18px 74px; margin-bottom: 14px;
+  }
+  .step.final { background: var(--green-50); border-color: var(--green-line); }
+  .num {
+    position: absolute; left: 20px; top: 18px; width: 38px; height: 38px;
+    border-radius: 50%; background: var(--blue); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px; font-weight: 700;
+  }
+  .final .num { background: var(--green); }
+  .step h3 { font-size: 16px; font-weight: 700; margin: 0 0 8px; }
+  .final h3 { color: var(--green); }
+  .step ul { margin: 0 0 10px; padding-left: 20px; }
+  .step li { margin: 4px 0; }
+  .step p { margin: 6px 0; }
+
+  .cmd {
+    position: relative; background: var(--code-bg); border: 1px solid var(--line);
+    border-radius: 10px; padding: 12px 14px; margin: 10px 0;
+    font-family: var(--mono); font-size: 13px; color: #0b3d66;
+    white-space: pre-wrap; word-break: break-all;
+  }
+  .copy {
+    position: absolute; right: 8px; top: 8px; cursor: pointer;
+    background: #fff; border: 1px solid var(--line); border-radius: 6px;
+    font-size: 12px; padding: 3px 9px; color: var(--ink-2); font-family: inherit;
+  }
+  .copy:hover { color: var(--blue); border-color: var(--blue-line); }
+
+  .ok {
+    display: inline-block; margin-top: 6px; padding: 5px 12px;
+    background: var(--green-50); color: var(--green); border: 1px solid var(--green-line);
+    border-radius: 8px; font-size: 13px; font-weight: 600;
+  }
+  .warn {
+    display: inline-block; margin: 4px 0; padding: 5px 12px;
+    background: var(--amber-50); color: var(--amber); border: 1px solid var(--amber-line);
+    border-radius: 8px; font-size: 13px; font-weight: 600;
+  }
+  .key { color: var(--blue); font-weight: 700; }
+  .foot {
+    text-align: center; color: var(--ink-3); font-size: 13px; margin-top: 28px;
+  }
+  @media print {
+    body { background: #fff; padding: 0; }
+    .copy { display: none; }
+    .step, .panel { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>叮咚 mini2 刷机到小智绑定 · 完整流程</h1>
+    <p class="sub">从裸机准备到小智对话测试，共六步</p>
+    <div class="badge">流程截止到「小智绑定完成」</div>
+  </header>
+
+  <div class="flowhead">操作流程</div>
+
+  <div class="step">
+    <div class="num">1</div>
+    <h3>收集资料，准备 U 盘</h3>
+    <ul>
+      <li>工具链：<code class="inline"><mt8516 工作目录></code>（固件、刷机脚本、alarm、交付包）</li>
+      <li>2018 基线固件已按 <code class="inline">manifest.json</code> 校验 SHA256，全部匹配</li>
+      <li>准备一根<span class="key">可传数据</span>的 Micro-USB 线，确认型号 LS-TOP2 / MT8516</li>
+    </ul>
+  </div>
+
+  <div class="step">
+    <div class="num">2</div>
+    <h3>PowerShell 调用语法（关键，先记住）</h3>
+    <p>PowerShell 里两条带引号的字符串要用 <code class="inline">&amp;</code> 调用，不能直接连写，否则报错。正确写法：</p>
+    <div class="cmd"><button class="copy">复制</button>&amp; "<mt8516 工作目录>\.venv\Scripts\python.exe" "<mt8516 工作目录>\serial_backup_new.py"</div>
+    <span class="warn">直接连写两条引号字符串会报错</span>
+  </div>
+
+  <div class="step">
+    <div class="num">3</div>
+    <h3>键进 BROM → 128MB 只读备份</h3>
+    <p>在你的终端运行第 2 步的命令，看到 <code class="inline">Waiting for UNPLUG</code> 后：</p>
+    <ul>
+      <li>拔掉 USB / 音箱断电</li>
+      <li>看到 <code class="inline">Waiting for PLUG</code> 后：<span class="key">同时按住 Vol+ 和 Vol- 插回 USB，继续按住 2~3 秒再松手</span></li>
+      <li>自动跑完 128MB 只读备份（约 20 分钟，期间别拔线）</li>
+    </ul>
+    <span class="ok">成功标志：ALL DONE! spot_check=PASS，两份镜像 SHA256 复核一致</span>
+  </div>
+
+  <div class="step">
+    <div class="num">4</div>
+    <h3>刷机提权（固件 SHA256 已校验）</h3>
+    <div class="cmd"><button class="copy">复制</button>&amp; "<mt8516 工作目录>\.venv\Scripts\python.exe" "<mt8516 工作目录>\tools\root-bootstrap\flash_usrdata_com.py" --wait-timeout 600</div>
+    <ul>
+      <li>看到 <code class="inline">Waiting for UNPLUG</code> 就拔 USB/断电</li>
+      <li>看到 <code class="inline">Waiting for PLUG</code> 就按住 <code class="inline">Vol+</code>+<code class="inline">Vol-</code> 插回，保持 2~3 秒再松</li>
+    </ul>
+    <span class="ok">成功标志：ADB READY: JYZ27787，root shell 可用</span>
+  </div>
+
+  <div class="step">
+    <div class="num">5</div>
+    <h3>配网 + 验证 SSH</h3>
+    <ul>
+      <li>对齐 2018 基线（<code class="inline">ubi.mtd=8</code>），扩展 <code class="inline">/data/opt</code> 36M、<code class="inline">/data/models</code> 2.5M</li>
+      <li>配网 <code class="inline">your-wifi</code> / <code class="inline">your-wifi-pass</code>，DHCP 自动获取</li>
+      <li>新机 IP：<code class="inline">192.168.1.50</code>，MAC：<code class="inline">AA:BB:CC:DD:EE:FF</code></li>
+      <li>SSH root 验证通过，继续部署音频/alarm/小智</li>
+    </ul>
+  </div>
+
+  <div class="step final">
+    <div class="num">6</div>
+    <h3>小智配对 + 开启对话测试（终点）</h3>
+    <ul>
+      <li>配对码已生成：<span class="key">******</span></li>
+      <li>页面：<code class="inline">http://192.168.1.50:8080/xiaozhi.html</code></li>
+      <li>在 xiaozhi.me 控制台添加设备、输入配对码，角色选<span class="key">「湾湾小何」</span></li>
+      <li>开启对话测试，绑定完成即止</li>
+    </ul>
+    <span class="ok">完成绑定 → 流程结束</span>
+  </div>
+
+  <section class="panel" style="margin-top:28px">
+    <h2>关键数据速查</h2>
+    <table>
+      <tr><th>新机 IP / MAC</th><td><code class="inline">192.168.1.50</code> / <code class="inline">AA:BB:CC:DD:EE:FF</code></td></tr>
+      <tr><th>ADB 序列号</th><td><code class="inline">JYZ27787</code></td></tr>
+      <tr><th>配对码</th><td><span class="key">******</span></td></tr>
+      <tr><th>配对页面</th><td><code class="inline">http://192.168.1.50:8080/xiaozhi.html</code></td></tr>
+      <tr><th>新机备份</th><td><code class="inline"><mt8516 工作目录>\backup_new_20261219</code>（spot_check=PASS）</td></tr>
+      <tr><th>工作暂存</th><td><code class="inline"><mt8516 工作目录>\new_device_20261219</code></td></tr>
+      <tr><th>小智角色 / WiFi</th><td>「湾湾小何」 / <code class="inline">your-wifi</code> <code class="inline">your-wifi-pass</code></td></tr>
+      <tr><th>串口</th><td>COM99（叮咚 BROM）、COM22（小喵）</td></tr>
+    </table>
+  </section>
+
+  <p class="foot">生成于 2026-12-20 · 叮咚 mini2 复现流程</p>
+
+</div>
+<script>
+  document.querySelectorAll('.copy').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var text = btn.parentElement.textContent.replace('复制', '').trim();
+      navigator.clipboard.writeText(text).then(function () {
+        var old = btn.textContent;
+        btn.textContent = '已复制';
+        setTimeout(function () { btn.textContent = old; }, 1500);
+      });
+    });
+  });
+</script>
+</body>
+</html>

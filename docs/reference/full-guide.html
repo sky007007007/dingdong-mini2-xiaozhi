@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>叮咚 mini2 · 语音助手改造完整说明</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --card: #ffffff;
+    --ink: #1f2328;
+    --ink-2: #57606a;
+    --ink-3: #8b949e;
+    --line: #e4e7ec;
+    --blue: #185fa5;
+    --blue-50: #e8f1fb;
+    --blue-line: #b6d4f0;
+    --green: #0f6e56;
+    --green-50: #e6f5ef;
+    --green-line: #a8ddc7;
+    --amber: #9a6700;
+    --amber-50: #fff6df;
+    --amber-line: #eed89a;
+    --red: #b42318;
+    --red-50: #fdeceb;
+    --red-line: #f3b8b2;
+    --code-bg: #f0f2f5;
+    --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #f5f6f8; color: #1f2328;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    line-height: 1.7; font-size: 15px; padding: 32px 20px 72px;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 28px; }
+  h1 { font-size: 27px; font-weight: 700; margin: 0 0 8px; letter-spacing: .3px; }
+  .sub { color: #57606a; font-size: 14px; margin: 0; }
+  .badge {
+    display: inline-block; margin-top: 12px; padding: 4px 14px;
+    background: #e6f5ef; color: #0f6e56; border: 1px solid #a8ddc7;
+    border-radius: 999px; font-size: 13px; font-weight: 600;
+  }
+  section { margin-bottom: 18px; }
+  .panel {
+    background: #ffffff; border: 1px solid #e4e7ec; border-radius: 14px;
+    padding: 20px 24px;
+  }
+  .panel h2 { font-size: 17px; font-weight: 700; margin: 0 0 4px; color: #1f2328; }
+  .panel h2 .no {
+    display: inline-block; min-width: 26px; height: 26px; line-height: 26px; text-align: center;
+    background: #185fa5; color: #fff; border-radius: 8px; font-size: 13px; margin-right: 8px; vertical-align: 1px;
+  }
+  .panel .lead { color: #57606a; font-size: 13.5px; margin: 0 0 14px; padding-left: 34px; }
+  h3 { font-size: 14.5px; margin: 18px 0 8px; color: #1f2328; }
+  h3:first-of-type { margin-top: 8px; }
+  p { margin: 8px 0; }
+  ul, ol { margin: 6px 0 10px; padding-left: 22px; }
+  li { margin: 3px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e4e7ec; vertical-align: top; }
+  th { color: #57606a; font-weight: 600; white-space: nowrap; }
+  table.k th { width: 24%; }
+  table.w th { white-space: normal; }
+  tr:last-child td, tr:last-child th { border-bottom: none; }
+  code.inline {
+    font-family: var(--mono); background: #f0f2f5; padding: 1px 6px;
+    border-radius: 5px; font-size: 13px; word-break: break-all;
+  }
+  .cmd {
+    position: relative; background: #f0f2f5; border: 1px solid #e4e7ec;
+    border-radius: 10px; padding: 12px 14px; margin: 10px 0 4px;
+    font-family: var(--mono); font-size: 12.5px; color: #0b3d66;
+    white-space: pre-wrap; word-break: break-all; line-height: 1.6;
+  }
+  .copy {
+    position: absolute; right: 8px; top: 8px; cursor: pointer;
+    background: #fff; border: 1px solid #e4e7ec; border-radius: 6px;
+    font-size: 12px; padding: 2px 9px; color: #57606a; font-family: inherit;
+  }
+  .copy:hover { color: #185fa5; border-color: #b6d4f0; }
+  .note {
+    background: #fff6df; border: 1px solid #eed89a; color: #7a5200;
+    border-radius: 10px; padding: 10px 14px; font-size: 13.5px; margin-top: 12px;
+  }
+  .note.blue { background: #e8f1fb; border-color: #b6d4f0; color: #124a80; }
+  .note.green { background: #e6f5ef; border-color: #a8ddc7; color: #0b5a46; }
+  .note.red { background: #fdeceb; border-color: #f3b8b2; color: #8f1d14; }
+  .tag {
+    display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    border: 1px solid #e4e7ec; background: #f0f2f5; color: #57606a; white-space: nowrap;
+  }
+  .tag.ok { background: #e6f5ef; color: #0f6e56; border-color: #a8ddc7; }
+  .tag.blue { background: #e8f1fb; color: #185fa5; border-color: #b6d4f0; }
+  .tag.amber { background: #fff6df; color: #9a6700; border-color: #eed89a; }
+  .tag.red { background: #fdeceb; color: #b42318; border-color: #f3b8b2; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+  /* 流程箭头 */
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 4px; }
+  .flow .step {
+    background: #f0f2f5; border: 1px solid #d9dee5; border-radius: 9px;
+    padding: 5px 10px; font-size: 13px; color: #1f2328;
+  }
+  .flow .step.hl { background: #e8f1fb; border-color: #b6d4f0; color: #124a80; font-weight: 600; }
+  .flow .step.g { background: #e6f5ef; border-color: #a8ddc7; color: #0b5a46; font-weight: 600; }
+  .flow .step.a { background: #fff6df; border-color: #eed89a; color: #7a5200; }
+  .flow .ar { color: #8b949e; font-weight: 700; }
+  /* 架构图 */
+  .arch { border: 1px solid #e4e7ec; border-radius: 12px; overflow: hidden; margin-top: 8px; }
+  .arch-head, .arch-row { display: grid; grid-template-columns: 1fr 40px 1.55fr 40px 1fr; align-items: center; }
+  .arch-head { background: #f0f2f5; font-size: 12.5px; font-weight: 700; color: #57606a; padding: 8px 12px; border-bottom: 1px solid #e4e7ec; }
+  .arch-row { padding: 9px 12px; border-bottom: 1px dashed #e4e7ec; }
+  .arch-row:last-child { border-bottom: none; }
+  .arch-row .cell { font-size: 13px; }
+  .box {
+    border-radius: 10px; padding: 7px 10px; font-size: 12.5px; line-height: 1.5;
+    border: 1px solid #d9dee5; background: #f8fafb; color: #1f2328;
+  }
+  .box b { display: block; font-size: 13px; margin-bottom: 1px; }
+  .box small { display: block; color: #57606a; font-size: 11.5px; }
+  .box.svc { border-color: #b6d4f0; background: #e8f1fb; }
+  .box.svc b { color: #124a80; }
+  .box.hw { border-color: #c9ced6; background: #f4f6f8; }
+  .box.cloud { border-color: #a8ddc7; background: #e6f5ef; }
+  .box.cloud b { color: #0b5a46; }
+  .arch-row .arr { text-align: center; color: #8b949e; font-weight: 700; font-size: 15px; }
+  .arch-row .arr small { display: block; font-size: 10px; font-weight: 400; color: #8b949e; line-height: 1.2; }
+  .arch-row .blank { visibility: hidden; }
+  .legend { font-size: 12.5px; color: #57606a; margin-top: 8px; }
+  /* 里程碑 */
+  .tl { border-left: 2px solid #d9dee5; margin: 8px 0 0 6px; padding-left: 16px; }
+  .tl-item { position: relative; padding: 0 0 12px; }
+  .tl-item::before {
+    content: ""; position: absolute; left: -22px; top: 7px; width: 9px; height: 9px;
+    background: #185fa5; border-radius: 50%; border: 2px solid #fff;
+  }
+  .tl-item .t { font-family: var(--mono); font-size: 12.5px; color: #185fa5; font-weight: 700; }
+  .tl-item .d { font-size: 13.5px; color: #1f2328; }
+  details { border: 1px solid #e4e7ec; border-radius: 10px; padding: 8px 12px; margin-top: 10px; background: #fbfcfd; }
+  details summary { cursor: pointer; font-size: 13.5px; font-weight: 600; color: #124a80; }
+  details .body { margin-top: 8px; font-size: 13.5px; }
+  @media print {
+    body { background: #fff; padding: 0; font-size: 12.5px; }
+    .panel { break-inside: avoid; box-shadow: none; }
+    .copy { display: none; }
+  }
+  @media (max-width: 760px) {
+    .arch-head, .arch-row { grid-template-columns: 1fr; gap: 4px; }
+    .arch-row .arr { display: none; }
+    .arch-row .blank { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>叮咚 mini2 语音助手 · 改造完整说明</h1>
+    <p class="sub">固件 v60.4 + 自研常驻服务 ｜ 主机 <code class="inline">dingdong-mini2</code>（192.168.1.50） ｜ 记录日期 2026-12-20</p>
+    <span class="badge">已上线 · 7 个常驻服务 · 9 项核心能力</span>
+  </header>
+
+  <!-- 0 -->
+  <section class="panel">
+    <h2><span class="no">0</span>一句话总览</h2>
+    <p class="lead">保留原厂固件与签名分区不动，只在可写的 <code class="inline">/data</code> 分区上叠加一组 Go 常驻服务：把「唤醒识别、回声消除、点歌流式播放、灯效、按键、音频输出」全部拆成独立进程，由原厂 <code class="inline">alarm</code> 做会话中枢，云端小智负责对话理解与 MCP 工具调度。</p>
+    <table class="w">
+      <tr>
+        <th>能做什么</th>
+        <td>
+          <span class="tag ok">语音唤醒「小度小度」</span>
+          <span class="tag ok">O 键 / Mic 键唤醒</span>
+          <span class="tag ok">点歌 · 相声 · 小品 · 评书 · 戏曲</span>
+          <span class="tag ok">播放模式（小智退出监听）</span>
+          <span class="tag ok">播放中打断 · 聊完续播</span>
+          <span class="tag ok">「退下」与月亮键停止（红闪 2 下）</span>
+          <span class="tag ok">自定义闹钟音乐</span>
+          <span class="tag ok">8 种灯效状态</span>
+          <span class="tag ok">MCP 角色切换（31 工具）</span>
+        </td>
+      </tr>
+      <tr>
+        <th>一句话链路</th>
+        <td>喊话 → <b>waked</b>（8 麦 + NLMS 回声消除）→ <b>alarm/xiaozhi</b> 上云对话 → 模型调 <b>mcpgo</b> <code class="inline">play_song</code> → 酷我边下边解码 → <b>audiod</b> 音乐通道 → 喇叭；同时 <b>led_music</b> 心跳 → <b>ledd</b> 橙色流光，<code class="inline">/playbackstart</code> 让本轮对话收场进入 idle。</td>
+      </tr>
+    </table>
+  </section>
+
+  <!-- 1 -->
+  <section class="panel">
+    <h2><span class="no">1</span>系统架构与信号走向</h2>
+    <p class="lead">三列分别是硬件、设备端常驻服务、云端/互联网；中间服务之间全部走本机回环 HTTP（<code class="inline">127.0.0.1:8080</code>）或 <code class="inline">/tmp</code> 下的文件标记。</p>
+
+    <div class="arch">
+      <div class="arch-head">
+        <div>硬件 / 系统分区</div><div></div><div>设备端常驻服务（/data/opt）</div><div></div><div>云端 / 互联网</div>
+      </div>
+
+      <div class="arch-row">
+        <div class="cell blank"></div><div class="arr blank">·</div>
+        <div class="cell box svc"><b>alarm <small style="display:inline">v60.4 改造版</small></b><small>小智客户端 + 会话状态机 + 播放器 + HTTP :8080</small></div><div class="arr">⇄<small>WSS</small></div>
+        <div class="cell box cloud"><b>小智云端</b><small>api.tenclass.net · 大模型对话与工具调用(MCP)</small></div>
+      </div>
+
+      <div class="arch-row">
+        <div class="cell blank"></div><div class="arr blank">·</div>
+        <div class="cell box svc" style="border-color:#a8ddc7;background:#e6f5ef"><b>mcpgo</b><small>MCP 服务端 · 31 个工具：点歌/搜歌/下一首/停止 · 角色切换 · 点餐等</small></div><div class="arr">⇄<small>HTTPS</small></div>
+        <div class="cell box cloud"><b>酷我音乐</b><small>search.kuwo.cn / antiserver.kuwo.cn 搜索与音频流</small></div>
+      </div>
+
+      <div class="arch-row">
+        <div class="cell box hw"><b>6 路麦克风 + 2 路回环</b><small>hw:0,1 · 8ch S32_LE 16k（ch0~5 麦，ch6/7 喇叭回采）</small></div><div class="arr">→<small>8ch</small></div>
+        <div class="cell box svc" style="border-color:#a8ddc7;background:#e6f5ef"><b>waked + aec.go</b><small>语音唤醒：双通道 NLMS 回声消除 → MFCC → DTW → 命中后 pause / handoff</small></div><div class="arr blank">·</div><div class="cell blank"></div>
+      </div>
+
+      <div class="arch-row">
+        <div class="cell box hw"><b>物理按键</b><small>/dev/input/event0、event1（O / 月亮 / Vol± / Mic）</small></div><div class="arr">→<small>evdev</small></div>
+        <div class="cell box svc" style="border-color:#eed89a;background:#fff6df"><b>keyd</b><small>按键映射：O 唤醒、月亮停止、Vol± 音量（先暂停 waked 释放麦克风）</small></div><div class="arr blank">·</div><div class="cell blank"></div>
+      </div>
+
+      <div class="arch-row">
+        <div class="cell box hw"><b>LED 灯环</b><small>/dev/leds_control（syscall 直接写 RGB）</small></div><div class="arr">←<small>写帧</small></div>
+        <div class="cell box svc" style="border-color:#eed89a;background:#fff6df"><b>ledd</b><small>灯效状态机：轮询 /status、/xiaozhi 与 /tmp/led_* 标记</small></div><div class="arr blank">·</div><div class="cell blank"></div>
+      </div>
+
+      <div class="arch-row">
+        <div class="cell box hw"><b>扬声器</b><small>hw:0,0 · 常驻一条 48k 立体声 aplay 流</small></div><div class="arr">←<small>PCM</small></div>
+        <div class="cell box svc"><b>audiod + volplay（/data/opt/aplay）</b><small>常驻单流混音：voice(ch1 语音) 与 music(ch2 音乐) 双通道优先 + 软件音量 + 淡入淡出</small></div><div class="arr blank">·</div><div class="cell blank"></div>
+      </div>
+
+      <div class="arch-row">
+        <div class="cell blank"></div><div class="arr blank">·</div>
+        <div class="cell box" style="border-color:#d9dee5;background:#f0f2f5"><b>logfilter（alarm 的 stdout 管道）</b><small>过滤高频 GIN 访问日志；识别 <code class="inline">/aistop</code> → 联动 <code class="inline">/stop</code>；识别「退下」关键词做本地兜底</small></div><div class="arr blank">·</div><div class="cell blank"></div>
+      </div>
+    </div>
+
+    <div class="legend">
+      连线约定：<b>→</b> 数据/事件方向；「⇄」双向；服务间调用一律 <code class="inline">http://127.0.0.1:8080/…</code>；文件标记有 <code class="inline">/tmp/led_wake</code>、<code class="inline">/tmp/led_stop</code>、<code class="inline">/tmp/led_music</code>；每次刷新即更新 mtime 作为心跳。
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="panel">
+    <h2><span class="no">2</span>功能分工总表</h2>
+    <p class="lead">每个进程一个职责，互不越界；崩溃/重启互不影响（logfilter 与 alarm 是管道关系，需同启同停）。</p>
+    <table class="w">
+      <tr><th>组件</th><th>设备路径 / 当前 md5</th><th>开机自启</th><th>源码位置</th><th>职责边界</th></tr>
+      <tr>
+        <td><b>alarm</b><br><span class="tag blue">会话中枢</span></td>
+        <td><code class="inline">/data/opt/alarm</code><br><code class="inline">d50a51b4…</code></td>
+        <td><code class="inline">20-alarm.sh</code></td>
+        <td><code class="inline">src/alarm</code>（上游 workdayAlarmClockGo 改造）</td>
+        <td>小智 WebSocket 会话状态机、TTS 播放、闹钟调度、HTTP :8080 全部接口、固件内置播放器（仅保留音量/闹钟命令给语音）。</td>
+      </tr>
+      <tr>
+        <td><b>logfilter</b><br><span class="tag">日志管道</span></td>
+        <td><code class="inline">/data/opt/logfilter</code><br><code class="inline">ba1d1f85…</code></td>
+        <td>随 <code class="inline">20-alarm.sh</code> 管道启动</td>
+        <td><code class="inline">src/keyd/logfilter.go</code></td>
+        <td>读 alarm stdout 逐行过滤并写 <code class="inline">alarm.log</code>；<code class="inline">/aistop</code> 行触发 <code class="inline">/stop</code>；「退下」兜底回调。</td>
+      </tr>
+      <tr>
+        <td><b>keyd</b><br><span class="tag amber">按键</span></td>
+        <td><code class="inline">/data/opt/keyd</code><br><code class="inline">bbe61ab0…</code></td>
+        <td><code class="inline">60-keyd.sh</code></td>
+        <td><code class="inline">src/keyd/keyd.go</code></td>
+        <td>evdev 读键 → 调 HTTP；唤醒前先让 waked 暂停拾音释放麦克风；停止键同时写 <code class="inline">/tmp/led_stop</code> 触发红闪。</td>
+      </tr>
+      <tr>
+        <td><b>ledd</b><br><span class="tag amber">灯效</span></td>
+        <td><code class="inline">/data/opt/ledd</code><br><code class="inline">0034b5be…</code></td>
+        <td><code class="inline">50-ledd.sh</code></td>
+        <td><code class="inline">src/ledd/ledd.go</code></td>
+        <td>状态机轮询（/status、/xiaozhi、/tmp/led_wake、/tmp/led_stop、/tmp/led_music）→ 选状态 → 按帧写灯环。</td>
+      </tr>
+      <tr>
+        <td><b>waked + aec.go</b><br><span class="tag ok">语音唤醒</span></td>
+        <td><code class="inline">/data/opt/waked</code><br><code class="inline">3ac6edfc…</code> / <code class="inline">wake.tmpl dfdc6cf9…</code></td>
+        <td><code class="inline">70-waked.sh</code></td>
+        <td><code class="inline">src/waked/waked.go</code>、<code class="inline">aec.go</code></td>
+        <td>直接采集 hw:0,1 八通道（6 麦 + 2 路回环参考），NLMS 回声消除后做 MFCC/DTW 唤醒；命中后暂停音乐并交给 <code class="inline">/ai</code>，会话结束按情况续播。</td>
+      </tr>
+      <tr>
+        <td><b>audiod</b><br><span class="tag blue">混音输出</span></td>
+        <td><code class="inline">/data/opt/audiod</code><br><code class="inline">322c7c3b…</code></td>
+        <td><code class="inline">75-audiod.sh</code></td>
+        <td><code class="inline">src/audiod/audiod.go</code></td>
+        <td>常驻一条 <code class="inline">aplay</code> 流写 hw:0,0；监听 <code class="inline">/tmp/audiod.sock</code>，双通道语音优先/音乐让位、重采样、淡入淡出、软件音量、背压。</td>
+      </tr>
+      <tr>
+        <td><b>volplay（aplay）</b><br><span class="tag blue">音频客户端</span></td>
+        <td><code class="inline">/data/opt/aplay</code></td>
+        <td>由 alarm / mcpgo / audiod 按需拉起</td>
+        <td><code class="inline">src/audiod/main.go</code></td>
+        <td>兼容原 <code class="inline">aplay</code> 参数（<code class="inline">-c/-r/-f/-t/-q</code>，stdin 读 PCM）→ 连 audiod socket；<code class="inline">-c</code> 即通道号：<code class="inline">-c 1</code>=voice，<code class="inline">-c 2</code>=music；短提示音直接丢弃。</td>
+      </tr>
+      <tr>
+        <td><b>mcpgo</b><br><span class="tag ok">点歌/工具</span></td>
+        <td><code class="inline">/data/opt/mcpgo</code><br><code class="inline">2e3d1c99…</code></td>
+        <td><code class="inline">40-mcp.sh</code></td>
+        <td><code class="inline">src/mcpgo</code>（<code class="inline">music.go</code>、<code class="inline">rolemcp.go</code> 等）</td>
+        <td>MCP 服务端（WSS 连云端工具网关）；点歌→酷我搜索→流式解码→<code class="inline">/data/opt/aplay -c 2</code>；播放期间刷 <code class="inline">/tmp/led_music</code> 心跳并调 <code class="inline">/playbackstart</code>；监听按键/停止控制。</td>
+      </tr>
+    </table>
+
+    <h3>配置 / 数据文件</h3>
+    <table class="w">
+      <tr><th>文件</th><th>作用 / 关键内容</th></tr>
+      <tr><td><code class="inline">/data/opt/workdayAlarmClock.json</code></td><td>闹钟与播放器配置：<code class="inline">nePlayListId="/data/opt/alarm_music"</code>（本地目录歌单）、<code class="inline">savePath=""</code>（必须留空）、<code class="inline">cacheLimit=1024</code>、volDefault=50、volAlarm=80；备份 <code class="inline">.bak_alarmmusic</code>。</td></tr>
+      <tr><td><code class="inline">/data/opt/alarm_music/</code></td><td>闹钟本地歌单：1 首 <code class="inline">刘德华 - 恭喜发财之一家人 (Live).mp3</code>（5.55 MB，网易 id 29723046，5:46 长于闹钟 4.5 分钟，不会跌到兜底曲）。</td></tr>
+      <tr><td><code class="inline">/data/opt/asound.conf</code></td><td>ALSA 路由：<code class="inline">mic8</code> 的 <code class="inline">ttable.0.0~0.5</code> 取 6 路真麦（旧配置误取 2~7 混入回采）；<code class="inline">softspk</code>/<code class="inline">default</code> 直连 <code class="inline">plughw:0,0</code>；备份 <code class="inline">.bak_wakefix</code> / <code class="inline">.softvol.bak</code>。</td></tr>
+      <tr><td><code class="inline">/data/opt/wake.tmpl</code></td><td>唤醒词模板 12 条（48.7 KB，md5 <code class="inline">dfdc6cf9…</code>；旧 3 条备份 <code class="inline">wake.tmpl.bak3</code>），阈值 16.0，音乐模式 18.5。</td></tr>
+      <tr><td><code class="inline">/data/opt/role-config.json</code>、<code class="inline">roles.json</code>、<code class="inline">mcp-token</code></td><td>mcpgo 角色切换：agent_id <agent_id>「叮咚-2」、49 个角色库、独立 token（权限 600，换 token 无需重编译）。</td></tr>
+    </table>
+  </section>
+
+  <!-- 3 -->
+  <section class="panel">
+    <h2><span class="no">3</span>各组件关键实现要点</h2>
+    <p class="lead">只列「为什么这么写」和对外契约，便于后续维护时改对地方。</p>
+
+    <h3>3.1 alarm（原厂固件 v60.4 改造，两处）</h3>
+    <ul>
+      <li><b>停用固件内置点歌</b>（<code class="inline">src/alarm/xiaozhi/tools.go</code>）：语音工具 <code class="inline">toolPlayer</code> 的描述只保留 <code class="inline">volp / volm / vol / ai / aistop / alarmlist / alarmadd / alarmdel</code>；<code class="inline">isBuiltinMusicCommand()</code> 拦截 <code class="inline">1key、pause、resume、next、prev、like、nowplay</code> 以及前缀 <code class="inline">playmusic / playlist / search / play </code>，返回错误并引导模型改用 <code class="inline">play_song / next_song / stop_music</code>。闹钟、按键、本地 HTTP 走 <code class="inline">command.Run</code> 的另一条路，不受影响。</li>
+      <li><b>新增 <code class="inline">GET /playbackstart</code></b>：调用 <code class="inline">xiaozhi.OnPlaybackStart()</code>（<code class="inline">xiaozhi/xiaozhi.go</code>），复用原内置播放器的收场逻辑——正在聆听立即 SigStop；正在思考/说话则置 <code class="inline">stopAfterTurn</code>，等 TTS 播完再收场，状态回到 <code class="inline">idle</code> 并关闭本轮 ws。</li>
+      <li><b>音频输出走 volplay</b>：所有 TTS/音乐输出调用 <code class="inline">/data/opt/aplay</code>（volplay），TTS 用 <code class="inline">-c 1</code> 单声道 24k 走语音通道。</li>
+    </ul>
+
+    <h3>3.2 logfilter（Go 版，替换会段错误的 C 版）</h3>
+    <ul>
+      <li>逐行读取 alarm 的 stdout，丢弃高频 <code class="inline">[GIN] … /status、/xiaozhi</code> 访问行（防止 13 MB 的 <code class="inline">/data</code> 分区写满），其余落盘 <code class="inline">/data/opt/alarm.log</code>。</li>
+      <li>看到 <code class="inline">[GIN] … "/aistop"</code> → 异步 GET <code class="inline">http://127.0.0.1:8080/stop</code>，保证任何来源的「停止小智」都会顺带停音乐（联动 mcpgo 的停止控制）。</li>
+      <li><b>「退下」本地兜底</b>：识别 <code class="inline">ECHO 你：</code> 行里的 <code class="inline">退下 / 退一下 / 退出 / 退了吧 / 拜拜 / 再见</code> → 置 pending；若随后出现 <code class="inline">服务端关闭连接</code> 或 <code class="inline">-> idle</code> 则解除（云端已正常结束）；若出现 <code class="inline">-> listening</code> 或 10 秒超时 → 本地 GET <code class="inline">/aistop</code>（日志：「云端未关闭会话，本地强制结束退下」）。</li>
+    </ul>
+
+    <h3>3.3 keyd（物理按键）</h3>
+    <table class="w">
+      <tr><th>按键</th><th>事件码</th><th>动作</th></tr>
+      <tr><td>O 键</td><td>event1 · 237</td><td>先 <code class="inline">waked /pause?ms=4000</code> 释放麦克风，再 <code class="inline">/handoff</code>（失败回退 <code class="inline">/ai</code>）；同时写 <code class="inline">/tmp/led_wake</code> 触发黄闪。</td></tr>
+      <tr><td>Mic 键</td><td>event1 · 248</td><td>同 O 键。</td></tr>
+      <tr><td>月亮键</td><td>event1 · 249</td><td>写 <code class="inline">/tmp/led_stop</code>（红闪 2 下）→ <code class="inline">/aistop</code>（停小智、停音乐）→ <code class="inline">/stop</code>。</td></tr>
+      <tr><td>Vol+ / Vol−</td><td>event0 · 115 / 113、114</td><td><code class="inline">/volp</code> / <code class="inline">/volm</code>（兼容 mtk-kpd 把 Vol− 报成 113 MUTE）。</td></tr>
+    </table>
+
+    <h3>3.4 ledd（灯效状态机）</h3>
+    <p>轮询各状态源后按优先级选一个状态渲染（每帧写 RGB 到 <code class="inline">/dev/leds_control</code>，用 syscall 原始写并忽略返回长度——内核驱动会返回 0 而非写入字节数）：</p>
+    <table class="w">
+      <tr><th>优先级</th><th>状态</th><th>触发条件</th><th>灯效</th></tr>
+      <tr><td>1</td><td>wake 黄闪</td><td><code class="inline">/tmp/led_wake</code> mtime &lt; 1300 ms（waked 命中或 O/Mic 键 touch）</td><td>黄色快闪 6 帧，随后自动回落真实状态</td></tr>
+      <tr><td>2</td><td>stop 红闪</td><td><code class="inline">/tmp/led_stop</code> mtime &lt; 750 ms（月亮键）</td><td>4 帧 [亮,灭,亮,灭] 15 ms/帧，约 0.6 s 闪 2 下，只播一次</td></tr>
+      <tr><td>3</td><td>xz-connecting</td><td><code class="inline">/xiaozhi</code> 状态为其它（配网/连接中）</td><td>黄闪</td></tr>
+      <tr><td>4</td><td>music 橙流光</td><td><code class="inline">/tmp/led_music</code> mtime &lt; 1.5 s（mcpgo 350 ms 心跳）；也看 <code class="inline">/status</code> playing</td><td>橙色 (255,150,30) 流光</td></tr>
+      <tr><td>5</td><td>xz-listening / thinking / speaking</td><td><code class="inline">/xiaozhi</code> 状态</td><td>青蓝流光 / 紫色反向流光 / 绿色呼吸</td></tr>
+      <tr><td>6</td><td>alarm 红呼吸</td><td><code class="inline">/status isAlarm=true</code></td><td>红色 (255,30,20) 呼吸</td></tr>
+      <tr><td>7</td><td>off</td><td>其余（idle）</td><td>熄灭</td></tr>
+    </table>
+    <ul>
+      <li>会话结束红闪（<code class="inline">redHold=750 ms</code>）：轮询 <code class="inline">/xiaozhi</code> 发现由 active → idle 时触发；若结束瞬间处于<b>音乐播放模式</b>则不闪（日志 <code class="inline">music mode (no red flash)</code>），播放中正常结束由橙灯接管。</li>
+    </ul>
+
+    <h3>3.5 waked + aec.go（语音唤醒）</h3>
+    <ul>
+      <li><b>采集</b>：<code class="inline">arecord -D hw:0,1 -f S32_LE -c 8 -r 16000 -t raw -q</code>，把 ch0~5 六路麦求和作为主信号，ch6/7 作为扬声器回声参考（旧版只用一路裸麦，且 asound 路由把回采混了进来）。</li>
+      <li><b>回声消除</b>（<code class="inline">aec.go</code>）：双参考 NLMS，256 抽头、步长 μ=0.20，逐样本输出 <code class="inline">e = mic − Σ w·ref</code>；Go 实现与 Python 基准逐样本一致（maxdiff=0），实测 ERLE 16~25 dB。</li>
+      <li><b>识别</b>：25 ms 窗 / 10 ms 帧 → MFCC 12 维 → 能量分段（跳过开头 0.3 s 启动爆音，取后续底噪 25 分位）→ CMVN → 斜率约束子序列 DTW → 与 <code class="inline">wake.tmpl</code> 12 条模板取最小分；常规阈值 <b>16.0</b>，音乐播放中阈值 <b>18.5</b> 且要求语音峰值高于残留底噪 <b>8 dB</b>。</li>
+      <li><b>命中后动作</b>：touch <code class="inline">/tmp/led_wake</code> → 若音乐在播则先 <code class="inline">/pause</code>（保留队列与进度，记下 <code class="inline">pausedByWake</code> 与 alarm.log 偏移）→ <code class="inline">/ai</code> 交小智；等会话结束（或 9 s 未起来）再 <code class="inline">/resume</code>，恢复前先用 <code class="inline">/vol</code> 降到 25% 再分 4 步升回原音量做淡入。<b>例外</b>：检测到 alarm.log 新增「服务端关闭连接」（用户说「退下吧」被云端结束）则保持暂停不续播。</li>
+      <li><b>控制与调试口</b>：<code class="inline">127.0.0.1:18098</code>：<code class="inline">/pause?ms=</code>（暂停拾音并等 arecord 退出释放 ALSA，供 keyd 唤醒前调用）、<code class="inline">/handoff</code>（音乐暂停→/ai）。命令行：<code class="inline">waked test &lt;raw&gt; &lt;tmpl&gt;</code> 打分、<code class="inline">waked enrollseg</code> 录模板、<code class="inline">waked run</code> 守护。</li>
+    </ul>
+
+    <h3>3.6 audiod + volplay（/data/opt/aplay）</h3>
+    <ul>
+      <li><b>常驻单流</b>：audiod 全程只占一条 <code class="inline">/usr/bin/aplay -q -D default -t raw -f S16_LE -c 2 -r 48000 -B 100000 -F 25000</code>，消除旧链路每段 TTS 开关 ALSA PCM 造成的喇叭冲击/电波声。</li>
+      <li><b>客户端协议</b>：volplay 解析 <code class="inline">-c/-r/-f/-t</code> 后连 <code class="inline">/tmp/audiod.sock</code>，首行 <code class="inline">V1 &lt;ch&gt; &lt;rate&gt;\n</code>，随后 S16_LE PCM。通道号来自 <code class="inline">-c</code>：<code class="inline">1</code>=voice（小智 TTS 24k 单声道）、<code class="inline">2</code>=music（音乐 44.1k/48k 立体声）；短命提示音（&lt;0.5 s 的 16k 单声道流）直接吞掉不发声。</li>
+      <li><b>双通道仲裁</b>：voice 恒优先；voice 存在时 music 冻结（不推进读指针、200 ms 背压让源端阻塞），voice EOF 淡出后 music 从原位续播；同通道新流直接抢占旧流（旧连接标 <code class="inline">dead</code> 并关闭），不再 reject busy。</li>
+      <li><b>音量与平滑</b>：软件音量曲线 <code class="inline">dB=(vol−100)×0.6</code>（与旧 softvol 1:1）；各流独立 8 ms 淡入淡出；空闲时 <code class="inline">curGain</code> 直接对齐目标值防止起播爆音。</li>
+      <li><b>安全阀</b>：15 s 无数据判 stalled 丢弃，但 voice 占通道期间持续刷新 music 的 <code class="inline">lastData</code>（否则长 TTS 超过 15 s 后音乐一解冻就被误丢，18:53 断流即此因）。</li>
+    </ul>
+
+    <h3>3.7 mcpgo（点歌流式播放 + MCP 工具）</h3>
+    <ul>
+      <li><b>工具集 31 个</b>：音乐类 <code class="inline">play_song / search_song / next_song / stop_music / list_sources / selftest_audio</code>；角色类 <code class="inline">list_roles / switch_role / get_current_role / search_roles</code>（49 角色库、180 s 防重放锁）；另有点餐、LED 等既有工具。</li>
+      <li><b>点歌流程</b>：酷我 <code class="inline">search.kuwo.cn/r.s</code> 搜候选 → <code class="inline">antiserver.kuwo.cn/anti.s</code> 取播放直链 → <code class="inline">openMusicStream</code> 拿 HTTP 响应体；<b>不落盘</b>：<code class="inline">go-mp3</code> 对非 Seeker 的 <code class="inline">io.Reader</code> 直接顺序解码 → S16 立体声 → <code class="inline">/data/opt/aplay -c 2 -f S16_LE -r 44100</code>，首音 &lt;1 s。</li>
+      <li><b>试听片段预判</b>：用 <code class="inline">Content-Length×8/128000</code> 估算时长；标称 ≥120 s 且估算 &lt; 标称 35% 判为喜马拉雅等短试听片，跳过换下一候选（郭德纲《大上寿》首条 11 s → 选 17.7 MB 完整版）。</li>
+      <li><b>播放模式信号</b>：<code class="inline">playDecodedStream</code> 一开播即 touch <code class="inline">/tmp/led_music</code> 并每 350 ms 续心跳，同时 GET alarm <code class="inline">/playbackstart</code> 让本轮对话收场；停止/暂停/播完自然结束时删标记。</li>
+      <li><b>中断与续播</b>：<code class="inline">reqSeq</code> 区分「显式停止/新点歌」（自增，取消下载）与「/ai 暂停」（不增，置 <code class="inline">paused/pausedGen</code>）；<code class="inline">activeBody</code> 全局响应体句柄在停止/暂停时 Close 打断阻塞；挂起记歌曲信息（不记直链，避免过期），由 <code class="inline">resumeWaiter</code> 在对话结束或 <code class="inline">/next</code> 时重新解析 URL 续播。播放进程由 <code class="inline">playGen</code> 版本号防串台。</li>
+      <li><b>停止控制</b>：<code class="inline">stop_music</code> 工具与按键监听（A 键暂停、B 键(/aistop) 停止并清歌单/Pending）都走 <code class="inline">handleKeyPause/stopCurrent</code>。</li>
+    </ul>
+  </section>
+
+  <!-- 4 -->
+  <section class="panel">
+    <h2><span class="no">4</span>七条核心链路（逐步流程）</h2>
+
+    <h3>A. 语音唤醒「小度小度」</h3>
+    <div class="flow">
+      <span class="step">8 麦 + 回环</span><span class="ar">→</span>
+      <span class="step">waked 采 8ch</span><span class="ar">→</span>
+      <span class="step hl">NLMS AEC</span><span class="ar">→</span>
+      <span class="step">MFCC + DTW 命中</span><span class="ar">→</span>
+      <span class="step a">touch /tmp/led_wake（黄闪）</span><span class="ar">→</span>
+      <span class="step">若有音乐：/pause</span><span class="ar">→</span>
+      <span class="step hl">/ai</span><span class="ar">→</span>
+      <span class="step">小智 listening（蓝流光）</span>
+    </div>
+    <p style="font-size:13.5px;color:#57606a;margin-top:6px">音乐在播时：对话结束后 waked 先 /vol 降到 25% 再 /resume 并分步升回原音量（淡入续播）；若云端以「服务端关闭连接」结束（退下），则保持暂停。</p>
+
+    <h3>B. 按键唤醒（O 键 / Mic 键）</h3>
+    <div class="flow">
+      <span class="step">keyd 收到 237/248</span><span class="ar">→</span>
+      <span class="step a">touch /tmp/led_wake</span><span class="ar">→</span>
+      <span class="step">GET waked /pause?ms=4000（释放麦克风）</span><span class="ar">→</span>
+      <span class="step hl">GET waked /handoff（内部 /ai）</span><span class="ar">→</span>
+      <span class="step">失败回退 /ai</span>
+    </div>
+
+    <h3>C. 点歌 / 相声 / 小品 → 播放模式</h3>
+    <div class="flow">
+      <span class="step">用户说话</span><span class="ar">→</span>
+      <span class="step">小智云端调工具</span><span class="ar">→</span>
+      <span class="step hl">mcpgo play_song(query)</span><span class="ar">→</span>
+      <span class="step">酷我搜索 → 试听预判 → 流式解码</span><span class="ar">→</span>
+      <span class="step">aplay -c 2 → audiod ch2</span><span class="ar">→</span>
+      <span class="step g">/tmp/led_music 心跳（橙流光）</span><span class="ar">→</span>
+      <span class="step g">GET /playbackstart → 本轮收场 → idle</span>
+    </div>
+    <p style="font-size:13.5px;color:#57606a;margin-top:6px">小智进入 idle 后不再开麦监听（arecord 释放），因此不会被歌声/回声带出固件自带歌单；灯效由橙灯接管、会话结束不闪红。</p>
+
+    <h3>D. 播放中打断 / 续播</h3>
+    <div class="flow">
+      <span class="step">唤醒词 / O 键</span><span class="ar">→</span>
+      <span class="step">mcpgo handleKeyPause：暂停并保留进度</span><span class="ar">→</span>
+      <span class="step hl">/ai 对话</span><span class="ar">→</span>
+      <span class="step">会话结束（非退下）→ resumeWaiter</span><span class="ar">→</span>
+      <span class="step g">重新取直链 → 续播同一首</span>
+    </div>
+    <p style="font-size:13.5px;color:#57606a;margin-top:6px">若对话中模型直接调了 <code class="inline">next_song / stop_music / play_song</code>，则按新指令执行，不再恢复旧的 pending。</p>
+
+    <h3>E. 退下 / 停止与红闪</h3>
+    <table class="w">
+      <tr><th style="width:22%">入口</th><th>路径</th></tr>
+      <tr><td>月亮键</td><td><code class="inline">/tmp/led_stop</code>（红闪 2 下）→ <code class="inline">/aistop</code> → logfilter 见 <code class="inline">"/aistop"</code> 调 <code class="inline">/stop</code> → mcpgo 按键监听 B 键停音乐清歌单；ledd 轮询会话 active→idle 若已非铃声会再触发一次红闪。</td></tr>
+      <tr><td>语音说「退下」</td><td>正常：云端关 ws → alarm 回 idle → ledd 轮询发现 active→idle → 红闪 2 下。<br>异常兜底：云端只播告别语不关连接 → alarm 回到 listening → logfilter 检测「退下」pending + <code class="inline">-> listening</code>（或 10 s 超时）→ 本地 <code class="inline">/aistop</code> → idle → 红闪 2 下。</td></tr>
+      <tr><td>语音说「停止」</td><td>模型调 <code class="inline">stop_music</code>（停音乐并清 <code class="inline">/tmp/led_music</code>）→ 播报确认 → 会话正常结束 → 红闪 2 下。</td></tr>
+    </table>
+
+    <h3>F. 闹钟</h3>
+    <div class="flow">
+      <span class="step">定时到点</span><span class="ar">→</span>
+      <span class="step">alarm 读 workdayAlarmClock.json</span><span class="ar">→</span>
+      <span class="step">nePlayListId=/data/opt/alarm_music 扫本地 mp3</span><span class="ar">→</span>
+      <span class="step hl">aplay -c 2 播放 + 红呼吸</span><span class="ar">→</span>
+      <span class="step">/status isAlarm=true → ledd 红呼吸</span>
+    </div>
+
+    <h3>G. 音频输出仲裁（audiod）</h3>
+    <table class="w">
+      <tr><th>场景</th><th>行为</th></tr>
+      <tr><td>只有 music</td><td>ch2 正常写 aplay 常驻流。</td></tr>
+      <tr><td>TTS 到来（ch1）</td><td>voice 立即出声，music 冻结且 200 ms 背压阻塞源端；TTS 淡出结束后 music 从原位置继续，ch2 连接不中断。</td></tr>
+      <tr><td>播歌时换歌 / 停止</td><td>同通道新流抢占旧流（旧连接 Close，volplay 退出），不会 reject busy。</td></tr>
+      <tr><td>TTS 很长（&gt;15 s）</td><td>voice 占用期间持续刷新 music.lastData，解冻时不被 stall 安全阀误丢。</td></tr>
+    </table>
+  </section>
+
+  <!-- 5 -->
+  <section class="panel">
+    <h2><span class="no">5</span>实现过程（里程碑时间线）</h2>
+    <p class="lead">按时间顺序记录每一步做了什么、为什么做；同一主题的反复迭代合并到最近一条。</p>
+    <div class="tl">
+      <div class="tl-item"><div class="t">12-19 晚</div><div class="d">旧机 IP 迁移（218.69→168.69）与 ESP32 小喵联动测试；发现旧机内置小智未启用（<code class="inline">/ai</code> 返回 ok:false），通过 <code class="inline">/xiaozhiset</code> 启用并配对。</div></div>
+      <div class="tl-item"><div class="t">12-20 凌晨</div><div class="d">新叮咚 mini2 刷机与绑定：BROM 128 MB 备份 → 刷机提权 → 配网 <code class="inline">192.168.1.50</code> → 小智配对（角色「湾湾小何」），产出《叮咚mini2刷机绑定流程》文档。</div></div>
+      <div class="tl-item"><div class="t">12-20 上午 ~09:52</div><div class="d">在 <code class="inline">/data</code> 部署改造版 <code class="inline">alarm</code>(v60.4) + Go 版 <code class="inline">keyd/ledd/logfilter</code> 及 <code class="inline">boot.d</code> 自启；修复 C 版 logfilter 段错误；月亮键改为 <code class="inline">/aistop + /stop</code>；重启自启验证通过。</div></div>
+      <div class="tl-item"><div class="t">11:29 – 12:16</div><div class="d">自研 Go 语音唤醒 <code class="inline">waked</code> 上线（MFCC + DTW，12 模板阈值 16，正样本 0.1~15.9 vs 负样本 19.6+）；随后新增 <code class="inline">127.0.0.1:18098/pause</code> 解决「按 O 键不醒」——waked 占麦导致小智 arecord EBUSY。</div></div>
+      <div class="tl-item"><div class="t">12:47 – 12:52</div><div class="d">明确「放歌中被唤醒 → 暂停音乐 → 接小智 → 聊完续播」策略；去掉唤醒问候语音（杂音源），改为直接交小智；续播前做音量淡入。</div></div>
+      <div class="tl-item"><div class="t">13:05 – 14:03</div><div class="d">根治开关 PCM 的喇叭冲击声：新增常驻混音 <code class="inline">audiod</code> + 客户端 <code class="inline">volplay(/data/opt/aplay)</code>，软件音量曲线与旧 softvol 一致；修复 TTS 流 EOF 切片越界崩溃；logfilter 增加 <code class="inline">/aistop → /stop</code> 联动。</div></div>
+      <div class="tl-item"><div class="t">14:28 – 14:54</div><div class="d">修复「退下后音乐又自动恢复」：waked 区分云端主动关闭 vs 正常收场，新增 <code class="inline">/handoff</code> 给 keyd 的 O/Mic 键；ledd 改 Go 版并新增唤醒黄闪；audiod 改为 voice/music 双通道优先冻结，解决 TTS 与音乐互抢混流。</div></div>
+      <div class="tl-item"><div class="t">15:47 – 15:50</div><div class="d">部署 <code class="inline">mcpgo</code> 角色切换 MCP（31 工具，角色库 49 个，独立配置换 token 免重编）；闹钟歌单从网易默认日文歌单改为本地目录 <code class="inline">/data/opt/alarm_music</code>，放入刘德华《恭喜发财之一家人 Live》。</div></div>
+      <div class="tl-item"><div class="t">16:22 – 16:40</div><div class="d">修复说话/放歌卡顿：mcpgo 点歌由 <code class="inline">-c 1</code> 改 <code class="inline">-c 2</code> 走音乐通道，audiod 同通道改为抢占而非拒绝；ledd 新增结束/停止红闪并缩短为 2 下；点歌加入试听片段校验（短试听跳过下一候选）与 reqSeq/pending 逻辑修复下载中被打断丢失。</div></div>
+      <div class="tl-item"><div class="t">16:45 – 17:09</div><div class="d">「退下」云端偶发不关会话 → logfilter 新增关键词本地兜底 <code class="inline">/aistop</code>；点歌改为 HTTP 边下边解码流式播放（不落 /tmp，首音 &lt;1 s），试听预判改用 Content-Length 估算。</div></div>
+      <div class="tl-item"><div class="t">20:36 播放模式定案</div><div class="d">禁用固件内置点歌（只留音量/闹钟/ai/aistop）；alarm 新增 <code class="inline">/playbackstart</code>；mcpgo 开播写 <code class="inline">/tmp/led_music</code> 心跳并通知收场；ledd 识别音乐模式（橙流光、收场不闪红）；waked 按音乐门限判唤醒；修复 audiod 长 TTS 期间音乐被 stall 误丢。</div></div>
+      <div class="tl-item"><div class="t">23:20 播放中可唤醒</div><div class="d">根因：<code class="inline">asound.conf</code> mic8 路由误取 ch2~7 把回采混入且丢两路麦；waked 无回声消除、能量门限 14 dB 过严。修正路由为 0~5，waked 改直采 hw:0,1 8ch + 双通道 NLMS AEC（<code class="inline">aec.go</code>），音乐门限降为 8 dB；离线与现网验证通过。</div></div>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="panel">
+    <h2><span class="no">6</span>问题与根因速查</h2>
+    <table class="w">
+      <tr><th style="width:24%">现象</th><th>根因</th><th style="width:30%">修复</th></tr>
+      <tr><td>放歌/相声时说话卡、歌也卡，日志刷「播放队列已满/写入失败」</td><td>mcpgo 点歌写死 <code class="inline">-c 1</code> 占住 voice 通道，TTS 被 audiod <code class="inline">reject (busy) ch=1</code> 拒掉，alarm 疯狂 broken pipe 重启 aplay</td><td>mcpgo 改 <code class="inline">-c 2</code> 立体声走音乐通道；audiod 同通道改抢占旧流</td></tr>
+      <tr><td>郭德纲/白云黑土点歌后没声或只响十几秒</td><td>① 酷我部分版权内容首条给的是十几秒试听片；② 先整首下载到 /tmp 再播，耗时久且下载中遇 /ai 或换歌被当停止丢弃；③ 请求直链过期</td><td>① Content-Length 估算判试听并换候选；② 改流式边下边解码不落盘；③ reqSeq 区分暂停/停止，pending 存歌曲名重建直链</td></tr>
+      <tr><td>说「退下」只关歌，小智仍在监听</td><td>云端偶发只播告别语不关 ws，alarm 回到 listening</td><td>logfilter 识别退下关键词，若出现 <code class="inline">-> listening</code> 或 10 s 超时本地 <code class="inline">/aistop</code></td></tr>
+      <tr><td>说「退下」后音乐又自动响</td><td>waked 唤醒时暂停音乐，但无法区分云端主动关闭连接（退下）与正常收场</td><td>记录 alarm.log 偏移，检测到新增「服务端关闭连接」则不续播</td></tr>
+      <tr><td>老冒出小智自带歌曲</td><td>云端模型调固件 <code class="inline">toolPlayer</code> 的 <code class="inline">1key/playmusic/search/playlist</code> 播放网易默认歌单</td><td>alarm 工具描述只留音量/闹钟；<code class="inline">isBuiltinMusicCommand</code> 拦截；点歌统一走 mcpgo；<code class="inline">/playbackstart</code> 让点歌时本轮对话立即收场退出监听</td></tr>
+      <tr><td>播放中喊唤醒词没反应</td><td>① asound mic8 路由取错通道，回采混入底噪高；② 无 AEC；③ 音乐模式能量门槛 14 dB 过严（用户分数 15.77 已过阈值却因能量差 13 dB 被拒）</td><td>路由改 ch0~5；waked 直采 8ch + 双通道 NLMS AEC；能量门槛 14→8 dB，阈值 18.5</td></tr>
+      <tr><td>按 O 键小智不醒 / 静默超时</td><td>waked 的 arecord 一直占麦，小智 arecord EBUSY</td><td>waked 控制口 <code class="inline">/pause?ms=</code>，keyd 唤醒前先暂停拾音；O/Mic 走 <code class="inline">/handoff</code></td></tr>
+      <tr><td>播《中国人》时突然断流</td><td>长 TTS 占 voice 通道&gt;15 s，音乐解冻瞬间 <code class="inline">lastData</code> 过期被 stall 安全阀误丢</td><td>voice 存在期间刷新 music.lastData</td></tr>
+      <tr><td>喇叭电波声/爆音</td><td>每段音频开关 PCM 在 DL1 产生低频冲击；空闲时增益未对齐导致起播爆音</td><td>audiod 常驻单流 + 淡入淡出；空闲时 curGain 直接对齐目标</td></tr>
+      <tr><td>logfilter 崩 / alarm 被拖死</td><td>仓库预编译 C 版 logfilter 在该机 SIGSEGV（rc=139），alarm 写管道 SIGPIPE</td><td>Go 重写 logfilter；重启时 alarm 与 logfilter 必须同停同启</td></tr>
+      <tr><td>TTS 流偶发崩溃</td><td>audiod EOF 时 compaction 先于 finished 判定，产生负长度 slice</td><td>先判 finished 再压缩</td></tr>
+    </table>
+  </section>
+
+  <!-- 7 -->
+  <section class="panel">
+    <h2><span class="no">7</span>当前版本快照（2026-12-20 23:2x 核对）</h2>
+    <table class="w">
+      <tr><th>二进制</th><th>md5</th><th>进程 pid（核对时）</th></tr>
+      <tr><td><code class="inline">/data/opt/alarm</code></td><td><code class="inline">d50a51b4498ea69dc24ab645a0510f85</code></td><td>17884</td></tr>
+      <tr><td><code class="inline">/data/opt/logfilter</code></td><td><code class="inline">ba1d1f8538b49ad6ba175393cc6f14be</code></td><td>17885</td></tr>
+      <tr><td><code class="inline">/data/opt/keyd</code></td><td><code class="inline">bbe61ab0eeee4c52655b5dd96966f76a</code></td><td>28791</td></tr>
+      <tr><td><code class="inline">/data/opt/ledd</code></td><td><code class="inline">0034b5bef30fc3b469418a6cea908281</code></td><td>7868</td></tr>
+      <tr><td><code class="inline">/data/opt/waked</code></td><td><code class="inline">3ac6edfcddea60663525c24bb3db9ad3</code></td><td>14618</td></tr>
+      <tr><td><code class="inline">/data/opt/audiod</code></td><td><code class="inline">322c7c3b3595c9bfb00210655642c639</code></td><td>8511</td></tr>
+      <tr><td><code class="inline">/data/opt/mcpgo</code></td><td><code class="inline">2e3d1c9954f39abe825d50e88a714676</code></td><td>19101</td></tr>
+      <tr><td><code class="inline">/data/opt/wake.tmpl</code></td><td><code class="inline">dfdc6cf9636f7815981c0db400f77f68</code></td><td>12 条模板</td></tr>
+      <tr><td><code class="inline">/data/opt/asound.conf</code></td><td><code class="inline">bd2c5e8f8846fe61d43efdaa267a9f7c</code></td><td>mic8 = ch0~5</td></tr>
+      <tr><td><code class="inline">/data/opt/workdayAlarmClock.json</code></td><td><code class="inline">a8dab53fc4150ac9a3ba9cef857858a9</code></td><td>—</td></tr>
+    </table>
+    <table class="w" style="margin-top:10px">
+      <tr><th>存储</th><td><code class="inline">/data/opt</code> 36 M 分区：已用 26 M，余 <b>8.2 M</b>（alarm_music 占 5.5 M）；<code class="inline">/tmp</code> 120 M tmpfs，流式播放后仅占约 3%。</td></tr>
+      <tr><th>开机自启</th><td><code class="inline">/data/etc/boot.d/</code>：00-time-sync.sh、10-audio-path.sh、20-alarm.sh（alarm | logfilter 管道）、30-softvol-sync.sh、40-mcp.sh、50-ledd.sh、60-keyd.sh、70-waked.sh、75-audiod.sh</td></tr>
+      <tr><th>关键 HTTP 接口（:8080）</th><td><code class="inline">/status</code>、<code class="inline">/xiaozhi</code>、<code class="inline">/ai</code>、<code class="inline">/aistop</code>、<code class="inline">/stop</code>、<code class="inline">/pause</code>、<code class="inline">/resume</code>、<code class="inline">/vol</code>、<code class="inline">/volp</code>、<code class="inline">/volm</code>、<code class="inline">/playbackstart</code>（新增）、<code class="inline">/cfg.json</code>、<code class="inline">/uploadCfg</code>、<code class="inline">/testAlarm</code>、<code class="inline">/playmusic?id=</code>；网页 <code class="inline">/alarm.html</code>、<code class="inline">/xiaozhi.html</code></td></tr>
+      <tr><th>waked 控制口</th><td><code class="inline">127.0.0.1:18098/pause?ms=</code>、<code class="inline">/handoff</code>（调试用 <code class="inline">/simwake</code>）</td></tr>
+      <tr><th>文件信号</th><td><code class="inline">/tmp/led_wake</code>（黄闪 1300 ms）、<code class="inline">/tmp/led_stop</code>（红闪 750 ms）、<code class="inline">/tmp/led_music</code>（橙流光，350 ms 心跳）</td></tr>
+      <tr><th>音频参数</th><td>采集 hw:0,1 8ch S32_LE 16k；输出 hw:0,0 常驻 48k S16_LE 立体声；voice lane 24k、music lane 44.1k/48k；音量默认 50，dB=(vol−100)×0.6</td></tr>
+      <tr><th>唤醒参数</th><td>12 模板，常规阈值 16.0，音乐模式 18.5 + 峰值高于底噪 8 dB；NLMS 256 抽头 μ=0.20</td></tr>
+    </table>
+  </section>
+
+  <!-- 8 -->
+  <section class="panel">
+    <h2><span class="no">8</span>二次开发与部署指南</h2>
+
+    <h3>8.1 源码与工具链</h3>
+    <table class="w">
+      <tr><th>项目</th><th>源码路径</th><th>产物</th></tr>
+      <tr><td>alarm</td><td><code class="inline">src/alarm</code></td><td>需 Go 1.27.4 工具链（见下）</td></tr>
+      <tr><td>waked / keyd / ledd / logfilter</td><td><code class="inline">src/waked|go-keyd|go-ledd</code></td><td>单文件 <code class="inline">go build</code>，纯标准库</td></tr>
+      <tr><td>audiod / volplay</td><td><code class="inline">src/audiod</code>（<code class="inline">audiod.go</code>、<code class="inline">main.go</code>）</td><td>audiod → <code class="inline">/data/opt/audiod</code>；volplay → <code class="inline">/data/opt/aplay</code></td></tr>
+      <tr><td>mcpgo</td><td><code class="inline">src/mcpgo</code>（31 工具版；F 盘旧 27 工具版勿用）</td><td><code class="inline">mcpgo</code></td></tr>
+      <tr><td>Go 工具链</td><td>waked/keyd/ledd/audiod/volplay/mcpgo 用 <code class="inline">go</code>；alarm 用完整 1.27.4：<code class="inline"><go1.27.4></code>（从 goproxy.cn 下载 toolchain zip 解压）</td><td>—</td></tr>
+    </table>
+    <div class="note">
+      <b>构建注意事项</b>：① 必须 <code class="inline">unset HTTP_PROXY HTTPS_PROXY http_proxy https_proxy ALL_PROXY all_proxy</code>，否则 Go 代理请求会 0 字节卡死；② 不要用 F 盘作为 GOCACHE/GOTMPDIR（极慢且会卡死），也不要设 GOPROXY 指向需走系统代理的地址；③ alarm 用 <code class="inline">GOTOOLCHAIN=local GOSUMDB=off GOPATH=<GOPATH> GOPROXY=off <go1.27.4> build -ldflags "-w -s"</code>，模块缓存已在 C 盘；④ 单核设备别同时跑多个 go build。
+    </div>
+    <div class="cmd">
+# 例：重编 waked（arm64 静态）
+unset HTTP_PROXY HTTPS_PROXY http_proxy https_proxy GOCACHE GOTMPDIR
+cd src/waked
+CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go \
+  build -ldflags "-s -w" -o waked-arm64.new waked.go aec.go<button class="copy">复制</button>
+    </div>
+
+    <h3>8.2 上传与部署模板</h3>
+    <div class="cmd">
+# 上传到设备 /tmp/*.new（gzip + base64，避免 6MB 管道被中断）
+export SSH_ASKPASS=~/.ssh/ap_dd.sh SSH_ASKPASS_REQUIRE=force DISPLAY=:0
+gzip -9 -c <本地产物> | base64 -w0 | ssh -o StrictHostKeyChecking=no \
+  -o PreferredAuthentications=password -o PubkeyAuthentication=no root@192.168.1.50 \
+  "base64 -d | gzip -d > /tmp/xxx.new && chmod +x /tmp/xxx.new && md5sum /tmp/xxx.new"<button class="copy">复制</button>
+    </div>
+    <div class="cmd">
+# 替换并重启单个服务（以 ledd 为例）
+kill $(pidof ledd); sleep 1
+mv /tmp/ledd.new /data/opt/ledd && chmod +x /data/opt/ledd && sync
+sh /data/etc/boot.d/50-ledd.sh; sleep 1; md5sum /data/opt/ledd; tail -n 3 /data/opt/ledd.log<button class="copy">复制</button>
+    </div>
+    <div class="cmd">
+# 重启 alarm（必须连 logfilter 一起停，否则 SIGPIPE）
+kill $(pidof alarm) $(pidof logfilter) 2>/dev/null; sleep 1
+mv /tmp/alarm.new /data/opt/alarm && chmod +x /data/opt/alarm && sync
+sh /data/etc/boot.d/20-alarm.sh; sleep 3
+ps w | grep -E "alarm|logfilter" | grep -v grep; tail -n 8 /data/opt/alarm.log<button class="copy">复制</button>
+    </div>
+    <div class="note red">
+      <b>部署铁律</b>：① <code class="inline">/data/opt</code> 仅余约 8 M，新二进制先传 <code class="inline">/tmp</code>，替换时先 kill 旧进程再 mv；② 重启 audiod 前先确认没有播放流（<code class="inline">/status isStop</code>），否则 volplay 会自动拉起第二个 audiod 抢 aplay；③ 改 <code class="inline">workdayAlarmClock.json</code> 后 <code class="inline">savePath</code> 必须为空；④ 调试时勿用 <code class="inline">-playone</code> 与正在播的歌并发，会 broken pipe。
+    </div>
+
+    <h3>8.3 常用运维命令</h3>
+    <div class="cmd">
+export SSH_ASKPASS=~/.ssh/ap_dd.sh SSH_ASKPASS_REQUIRE=force DISPLAY=:0
+ssh -o StrictHostKeyChecking=no -o PreferredAuthentications=password \
+  -o PubkeyAuthentication=no root@192.168.1.50
+
+# 设备上
+curl -s http://127.0.0.1:8080/status
+curl -s http://127.0.0.1:8080/xiaozhi | head -c 300
+tail -n 20 /data/opt/{alarm,waked,ledd,keyd,mcpgo,audiod}.log
+ps w | grep -E "alarm|logfilter|mcpgo|waked|arecord|ledd|keyd|audiod|aplay" | grep -v grep
+df -h /data/opt /tmp<button class="copy">复制</button>
+    </div>
+    <div class="cmd">
+# 离线验证唤醒分数（设备上，先拷 16k mono s16le raw 到 /tmp）
+/data/opt/waked test /tmp/rec.raw /data/opt/wake.tmpl
+
+# 录新模板（按峰值-25dB 自动裁剪）
+/data/opt/waked enrollseg /tmp/rec.raw /data/opt/wake.tmpl 2.40 3.10<button class="copy">复制</button>
+    </div>
+  </section>
+
+  <!-- 9 -->
+  <section class="panel">
+    <h2><span class="no">9</span>使用说明（日常怎么用）</h2>
+    <table class="w">
+      <tr><th>场景</th><th>你说 / 你做</th><th>设备反应</th></tr>
+      <tr><td>唤醒对话</td><td>喊「小度小度」或按 O 键</td><td>黄色快闪 → 蓝流光聆听 → 说话时绿呼吸 → 思考紫流光</td></tr>
+      <tr><td>点歌 / 相声 / 小品</td><td>「放一首刘德华的中国人」「来段郭德纲的相声」「放个小品」「来段评书」</td><td>小智调用 mcpgo 搜索 → 立即出声；橙流光音乐模式；小智自动收场退出监听</td></tr>
+      <tr><td>换歌 / 停止</td><td>播放中说「下一首」「换成 xxx」；说「停止 / 别放了 / 关掉音乐」；或直接按月亮键</td><td>切歌 / 停播清空歌单；月亮键立即停并红闪 2 下；说停止时对话结束也会红闪 2 下</td></tr>
+      <tr><td>播放中想说话</td><td>喊「小度小度」或按 O 键</td><td>音乐暂停，小智回应并聆听；聊完自动从原处续播（若说「退下吧」则保持停止）</td></tr>
+      <tr><td>结束对话</td><td>说「退下吧 / 拜拜 / 再见」或静默 30 秒</td><td>红灯闪 2 下，回到待机（灯灭）</td></tr>
+      <tr><td>音量</td><td>Vol+ / Vol− 或说「音量调到 60」</td><td>即时生效并持久化</td></tr>
+      <tr><td>闹钟</td><td>「设个早上 7 点半的闹钟」「明天 7 点叫我」；或网页 <code class="inline">http://192.168.1.50:8080/alarm.html</code></td><td>到点播本地《恭喜发财》并红呼吸，停止键/喊停可关闭</td></tr>
+      <tr><td>角色切换</td><td>「切成猴哥」等</td><td>mcpgo 切换云端角色后小智自动退下，再唤唤醒词即以新角色对话</td></tr>
+      <tr><td>设置页</td><td><code class="inline">http://192.168.1.50:8080/alarm.html</code> 闹钟歌单 id、<code class="inline">/xiaozhi.html</code> 小智开关与配对</td><td>—</td></tr>
+    </table>
+  </section>
+
+  <!-- 10 -->
+  <section class="panel">
+    <h2><span class="no">10</span>已知限制与后续可做</h2>
+    <ul>
+      <li><b>容错边界</b>：音乐模式唤醒阈值 18.5 + 能量差 8 dB 是实测调出的折中——更响的歌（尤其含人声念白）或距离更远时唤醒率会下降；若出现漏唤醒，可优先补录模板或微调音乐阈值。</li>
+      <li><b>存储紧张</b>：<code class="inline">/data/opt</code> 仅余 8.2 M，闹钟歌单再加歌需注意空间（每首约 4~6 M）；不建议在设备上缓存音频文件。</li>
+      <li><b>酷我源波动</b>：部分版权内容只提供短试听、冷门相声搜索排序不稳定；目前已用试听预判 + 多候选顺延缓解，仍受上游接口影响。</li>
+      <li><b>云端行为依赖</b>：对话收场、工具调用依赖小智云端；「退下」云侧偶发不关连接已由 logfilter 兜底，但兜底有 10 s 延迟。</li>
+      <li><b>可继续做</b>：① 唤醒词模板继续扩录到 20 条以上提高鲁棒性；② 音乐播放时把 LED 亮度/颜色随时间轻微呼吸，增加「正在播放」辨识度；③ 为 mcpgo 点歌增加「暂停/继续」独立工具（目前由唤醒自动暂停与 stop/play 覆盖）。</li>
+    </ul>
+  </section>
+
+  <!-- 11 -->
+  <section class="panel">
+    <h2><span class="no">11</span>相关交付物索引</h2>
+    <table class="w">
+      <tr><th>文件</th><th>说明</th></tr>
+      <tr><td><code class="inline">叮咚mini2刷机绑定流程-20261220.html</code></td><td>新机刷机、提权、配网、小智配对六步流程（工作区根目录）</td></tr>
+      <tr><td><code class="inline">新叮咚mini2关键数据速查-20261220.html</code></td><td>连接/分区/服务/键位/灯效/接口速查（早期快照，最新数据以本文第 7 节为准）</td></tr>
+      <tr><td><code class="inline">在线广播-修复版.html</code>、<code class="inline">radio_proxy.py</code>、<code class="inline">hls.min.js</code></td><td>同项目并行的网页版在线广播（14 电台）交付物，与音箱固件无关</td></tr>
+      <tr><td><code class="inline">.workbuddy/memory/2026-12-20.md</code>、<code class="inline">MEMORY.md</code></td><td>过程日志与长期记忆（含全部 md5、坑与验证数据）</td></tr>
+    </table>
+  </section>
+
+  <p style="text-align:center;color:#8b949e;font-size:12.5px;margin-top:18px">叮咚 mini2 语音助手改造说明 · 2026-12-20 · 设备 192.168.1.50</p>
+</div>
+
+<script>
+document.querySelectorAll('.copy').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    var text = btn.parentElement.innerText.replace(/复制\s*$/,'').trim();
+    navigator.clipboard.writeText(text).then(function(){
+      var old = btn.textContent; btn.textContent = '已复制';
+      setTimeout(function(){ btn.textContent = old; }, 1200);
+    });
+  });
+});
+</script>
+</body>
+</html>
