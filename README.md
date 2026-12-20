@@ -74,10 +74,12 @@
 dingdong-mini2-xiaozhi/
 ├── README.md                 本文
 ├── docs/                     复刻文档（Markdown 8 篇 + reference HTML）
-├── flash/                    刷机相关脚本（BROM 只读备份 / 一键向导 / 解包 / 核验）
-│   └── assets/               NAND reader payload + 官方固件 SHA256 manifest
-├── src/                      全部改造组件源码（Go，5 份）
-│   ├── alarm/                固件主程序（基于 workdayAlarmClock 改造：禁用内置点歌 + /playbackstart）
+├── flash/                    刷机脚本（来自 mt8516-speaker-firmware：BROM 备份 / 一键向导 / 解包 / 核验）
+│   ├── tools/nand-reader/    NAND reader 脚本 + prebuilt payload
+│   ├── tools/root-bootstrap/ flash_usrdata_adb.py 等
+│   └── firmware/2018_baseline/manifest.json   官方固件 SHA256 清单（固件自备）
+├── src/                      全部改造组件源码（Go，6 份）
+│   ├── alarm/                固件主程序（基于 workdayAlarmClockGo 改造：禁用内置点歌 + /playbackstart）
 │   ├── mcpgo/                MCP 服务端 31 工具版（main/ws/music/rolemcp/foodmcp/ledmcp + roles.json）
 │   ├── waked/                waked.go + aec.go（8ch 采集 + 双通道 NLMS 回声消除 + MFCC/DTW）
 │   ├── ledd/                 ledd.go（灯环状态机）
@@ -123,12 +125,15 @@ dingdong-mini2-xiaozhi/
 
 ## 致谢 / 上游项目
 
-- [workdayAlarmClock](https://github.com/zanjie1999/workdayAlarmClock)（zanjie1999）— 本机 alarm 固件的上游 Go 项目，小智客户端也集成在其分支中
+- [pysn2012/mt8516-speaker-firmware](https://github.com/pysn2012/mt8516-speaker-firmware)（pysn2012，MIT）— MT8516 / 叮咚 mini2 开放固件工具链：BROM 只读备份、NAND reader、免拆 Root/ADB/SSH、一键刷机向导 `dingdong_setup.py`、原始 keyd/ledd/logfilter 与启动脚本。本项目 `flash/` 刷机脚本、`docs/01~02` 刷机流程以及 keyd/ledd/logfilter 的源头。
+- [zanjie1999/workdayAlarmClockGo](https://github.com/zanjie1999/workdayAlarmClockGo)（zanjie1999）— Go 重写的「工作咩闹钟」服务端，内含小智客户端 `xiaozhi/`；本项目 `src/alarm`（alarm 主程序）的直接上游，改造内容为禁用固件内置点歌 + 新增 `/playbackstart`。
+- [zanjie1999/workdayAlarmClock](https://github.com/zanjie1999/workdayAlarmClock)（zanjie1999）— 最早的 Python 工作日闹钟原版（Google Home 时代）。
+- [haoyn231/xiaozhi_linux_rs](https://github.com/haoyn231/xiaozhi_linux_rs)（haoyn231，MIT）— Linux 版小智客户端（Rust），小智端侧协议（WSS / Opus / 音频采集播放）的重要参考实现。
 - [小智 AI](https://xiaozhi.me)（虾哥 / xiaozhi-esp32 社区）— 云端对话与 MCP 工具生态
-- [mtkclient](https://github.com/bkerler/mtkclient) — MediaTek BROM 工具链，刷机脚本的底层依据
+- [bkerler/mtkclient](https://github.com/bkerler/mtkclient) — MediaTek BROM 工具链，刷机脚本的底层依据
 - 酷我音乐公开搜索接口 — 点歌音源
 
-> 文档与自研组件（`mcpgo` / `waked` / `ledd` / `keyd` / `logfilter` / `audiod` / `volplay` 等）以 MIT 协议分享；`src/alarm` 内的上游代码版权归原作者，遵循其原仓库协议。
+> 文档与自研组件（`mcpgo` / `waked` / `ledd` / `keyd` / `logfilter` / `audiod` / `volplay` 等）以 MIT 协议分享；`src/alarm` 与 `flash/` 内的上游代码/脚本版权归原作者，遵循其原仓库协议（`mt8516-speaker-firmware` 为 MIT；`workdayAlarmClockGo` 原仓库未声明许可证，仅供个人学习研究，**禁止商用**）。
 
 ---
 
